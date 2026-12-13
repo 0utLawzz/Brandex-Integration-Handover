@@ -5,7 +5,7 @@
 **Status: PREVIEW BRANCH PREPARED — deployment and disposable Supabase setup remain owner actions**
 
 - Created the dedicated `preview/vercel-testing` branch from the current integration branch while preserving all local audit, integration UI, and documentation changes.
-- Pushed and verified the preview branch at `33ccfbea07c83a065e6943ab4d5b79f92c539d15`; the private repository's default branch remains `integration/shared-modules-development`.
+- Pushed and verified the preview branch; latest branch commit is `690c7e431424c5ef5332467c52be0db2a56f5d8f`. The private repository's default branch remains `integration/shared-modules-development`.
 - Confirmed Vercel root build settings and added an explicit single-page application route rewrite; no production domain or credentials were configured.
 - Confirmed the frontend requires a Supabase PostgreSQL database, Supabase Auth, RLS, RPCs/triggers, and private Storage.
 - Added Vercel deployment, disposable Supabase setup, environment-variable, and deployment-status guides under `docs/handover/`.

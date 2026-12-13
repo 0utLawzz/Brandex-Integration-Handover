@@ -7,6 +7,8 @@
 **Prepared and pushed branch:** [`preview/vercel-testing`](https://github.com/0utLawzz/Brandex-Integration-Handover/tree/preview/vercel-testing)
 
 **Preview preparation commit:** `33ccfbea07c83a065e6943ab4d5b79f92c539d15`
+
+**Latest branch commit:** `690c7e431424c5ef5332467c52be0db2a56f5d8f`
 **Base development state:** `integration/shared-modules-development` at `e81f1e78de606e6d418b8d57d31c2795338ed91b`
 
 ## Current results
@@ -14,10 +16,10 @@
 | Item | Status |
 |---|---|
 | Preview branch created locally | Complete; all existing uncommitted audit/integration changes were preserved when creating it |
-| Preview branch pushed to GitHub | Verified; branch `preview/vercel-testing` points to `33ccfbea07c83a065e6943ab4d5b79f92c539d15` |
+| Preview branch pushed to GitHub | Verified; branch `preview/vercel-testing` points to `690c7e431424c5ef5332467c52be0db2a56f5d8f` |
 | Vercel compatibility review | Complete; root Vite application, existing Vercel config, direct Supabase browser client, and SPA fallback reviewed |
 | Vercel project/account authorization | Not available in this environment; Vercel CLI is not installed and no Vercel project linkage is present |
-| Vercel Preview deployment | Not performed; no Preview URL exists to report |
+| Vercel Preview deployment | Not initiated from this environment; no Preview URL or successful deployment was verified. GitHub commit checks showed no statuses or Actions runs; reading the GitHub Deployments API was denied (HTTP 403), so an externally auto-triggered deployment could not be independently ruled out |
 | Supabase requirement | Required by current app (PostgreSQL, Supabase JS client, Auth, RLS, Storage, database RPCs/triggers) |
 | Disposable Supabase project | Not created or linked |
 | Migrations | 25 ordered migrations are present; PGlite applies them in sorted filename order. No hosted disposable project application has been verified |

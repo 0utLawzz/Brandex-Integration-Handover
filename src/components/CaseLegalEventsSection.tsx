@@ -30,28 +30,72 @@ type DeadlineAssessment = {
   assessment_state: string;
   legal_basis_source: string | null;
 };
+type EvidenceVerification = {
+  id: string;
+  evidence_id: string;
+  assessment: string;
+  reason: string;
+  assessed_at: string;
+};
+type PublicationAssessment = {
+  id: string;
+  publication_date: string | null;
+  assessed_end_date: string | null;
+  assessment_state: string;
+  rule_source_reference: string | null;
+  assessed_at: string;
+};
+type ReadinessEvent = {
+  id: string;
+  decision: "Ready" | "Not Ready" | "Needs Review";
+  reason: string;
+  decided_at: string;
+};
+type HoldEvent = {
+  id: string;
+  hold_id: string;
+  event_type: "Hold Active" | "Hold Released";
+  reason: string;
+  occurred_at: string;
+};
 
 async function loadLegalFacts(trademarkId: string) {
-  const [evidence, oppositions, holds, documentEvents, deadlines, publicationAssessments] = await Promise.all([
+  const [evidence, oppositions, holds, documentEvents, deadlines, publicationAssessments, readinessEvents] = await Promise.all([
     supabase.from("case_evidence").select("id,evidence_kind,source,source_reference,office_received_at,claimed_event_at").eq("trademark_id", trademarkId).order("office_received_at", { ascending: false }),
     supabase.from("opposition_matters").select("id,operational_summary,next_action").eq("trademark_id", trademarkId).order("created_at", { ascending: false }),
     supabase.from("opposition_workflow_holds").select("id,reason,held_at,released_at").eq("trademark_id", trademarkId).order("held_at", { ascending: false }),
     supabase.from("case_document_events").select("id,evidence_id,opposition_id,document_type,event_type,event_at,recipient_party").eq("trademark_id", trademarkId).order("event_at", { ascending: false }),
     supabase.from("opposition_deadline_assessments").select("id,opposition_id,due_date,assessment_state,legal_basis_source").order("assessed_at", { ascending: false }),
     supabase.from("publication_period_assessments").select("id,publication_date,assessed_end_date,assessment_state,rule_source_reference").eq("trademark_id", trademarkId).order("assessed_at", { ascending: false }),
+    supabase.from("case_payment_readiness_events").select("id,decision,reason,decided_at").eq("trademark_id", trademarkId).order("decided_at", { ascending: false }),
   ]);
-  for (const result of [evidence, oppositions, holds, documentEvents, deadlines, publicationAssessments]) {
+  for (const result of [evidence, oppositions, holds, documentEvents, deadlines, publicationAssessments, readinessEvents]) {
     if (result.error) throw new Error(result.error.message);
   }
   const oppositionIds = ((oppositions.data ?? []) as OppositionMatter[]).map((row) => row.id);
   const caseDeadlines = ((deadlines.data ?? []) as DeadlineAssessment[]).filter((row) => oppositionIds.includes(row.opposition_id));
+  const holdIds = ((holds.data ?? []) as Hold[]).map((row) => row.id);
+  const evidenceIds = ((evidence.data ?? []) as Evidence[]).map((row) => row.id);
+  const [holdEvents, evidenceVerification] = await Promise.all([
+    holdIds.length
+      ? supabase.from("opposition_hold_events").select("id,hold_id,event_type,reason,occurred_at").in("hold_id", holdIds).order("occurred_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    evidenceIds.length
+      ? supabase.from("case_evidence_verification_events").select("id,evidence_id,assessment,reason,assessed_at").in("evidence_id", evidenceIds).order("assessed_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (holdEvents.error) throw new Error(holdEvents.error.message);
+  if (evidenceVerification.error) throw new Error(evidenceVerification.error.message);
   return {
     evidence: (evidence.data ?? []) as Evidence[],
     oppositions: (oppositions.data ?? []) as OppositionMatter[],
     holds: (holds.data ?? []) as Hold[],
     documentEvents: (documentEvents.data ?? []) as DocumentEvent[],
     deadlines: caseDeadlines,
-    publicationAssessments: publicationAssessments.data ?? [],
+    publicationAssessments: (publicationAssessments.data ?? []) as PublicationAssessment[],
+    readinessEvents: (readinessEvents.data ?? []) as ReadinessEvent[],
+    holdEvents: (holdEvents.data ?? []) as HoldEvent[],
+    evidenceVerification: (evidenceVerification.data ?? []) as EvidenceVerification[],
   };
 }
 
@@ -70,8 +114,16 @@ export function CaseLegalEventsSection({ record, canEdit }: { record: TrademarkR
   const [serviceMethod, setServiceMethod] = useState("");
   const [serviceReference, setServiceReference] = useState("");
   const [serviceDate, setServiceDate] = useState("");
+  const [documentEventType, setDocumentEventType] = useState("officially_dispatched");
+  const [documentEventOppositionId, setDocumentEventOppositionId] = useState("");
+  const [documentEventEvidenceId, setDocumentEventEvidenceId] = useState("");
+  const [documentType, setDocumentType] = useState("");
+  const [documentEventDate, setDocumentEventDate] = useState("");
+  const [documentRecipient, setDocumentRecipient] = useState("");
+  const [documentReference, setDocumentReference] = useState("");
   const [deadlineOppositionId, setDeadlineOppositionId] = useState("");
   const [deadlineServiceId, setDeadlineServiceId] = useState("");
+  const [deadlineAssessmentState, setDeadlineAssessmentState] = useState("unresolved");
   const [deadlineDate, setDeadlineDate] = useState("");
   const [deadlineSource, setDeadlineSource] = useState("");
   const [publicationDate, setPublicationDate] = useState("");
@@ -96,6 +148,10 @@ export function CaseLegalEventsSection({ record, canEdit }: { record: TrademarkR
   const oppositions = data?.oppositions ?? [];
   const holds = data?.holds ?? [];
   const documentEvents = data?.documentEvents ?? [];
+  const publicationAssessments = data?.publicationAssessments ?? [];
+  const readinessEvents = data?.readinessEvents ?? [];
+  const holdEvents = data?.holdEvents ?? [];
+  const evidenceVerification = data?.evidenceVerification ?? [];
 
   const perform = useMutation({
     mutationFn: async (operation: () => PromiseLike<{ error: { message: string } | null }>) => {
@@ -163,16 +219,38 @@ export function CaseLegalEventsSection({ record, canEdit }: { record: TrademarkR
     }));
   };
 
-  const addDeadlineAssessment = (event: React.FormEvent) => {
+  const addDocumentEventHandler = async (event: React.FormEvent) => {
     event.preventDefault();
+    const { data: sessionData, error: sessionError } = await supabase.auth.getUser();
+    if (sessionError) throw new Error(sessionError.message);
+    if (!sessionData.user) throw new Error("Sign in is required.");
+    perform.mutate(() => supabase.from("case_document_events").insert({
+      trademark_id: record.id,
+      evidence_id: documentEventEvidenceId || null,
+      opposition_id: documentEventOppositionId || null,
+      document_type: documentType.trim(),
+      event_type: documentEventType,
+      event_at: new Date(`${documentEventDate}T12:00:00`).toISOString(),
+      recipient_party: documentRecipient.trim() || null,
+      tracking_or_reference: documentReference.trim() || null,
+      verifier: documentEventType === "physically_received_by_office" ? sessionData.user.id : null,
+      recorded_by: sessionData.user.id,
+    }));
+  };
+
+  const addDeadlineAssessment = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const { data: sessionData, error: sessionError } = await supabase.auth.getUser();
+    if (sessionError) throw new Error(sessionError.message);
+    if (!sessionData.user) throw new Error("Sign in is required.");
     perform.mutate(() => supabase.from("opposition_deadline_assessments").insert({
       opposition_id: deadlineOppositionId,
       service_event_id: deadlineServiceId,
       deadline_type: "Opposition response",
-      due_date: deadlineDate || null,
-      assessment_state: deadlineDate ? "verified" : "unresolved",
-      legal_basis_source: deadlineSource.trim() || null,
-      assessed_by: null,
+      due_date: deadlineAssessmentState === "verified" ? deadlineDate || null : null,
+      assessment_state: deadlineAssessmentState,
+      legal_basis_source: deadlineAssessmentState === "verified" ? deadlineSource.trim() : null,
+      assessed_by: sessionData.user.id,
     }));
   };
 
@@ -225,7 +303,10 @@ export function CaseLegalEventsSection({ record, canEdit }: { record: TrademarkR
   };
 
   const activeHolds = holds.filter((hold) => !hold.released_at);
-  const officialEvidence = evidence.filter((item) => item.evidence_kind === "official_copy" || item.evidence_kind === "preliminary_image" || item.evidence_kind === "preliminary_reference");
+  const latestEvidenceAssessment = (evidenceId: string) => evidenceVerification
+    .filter((item) => item.evidence_id === evidenceId)
+    .sort((a, b) => b.assessed_at.localeCompare(a.assessed_at))[0];
+  const verifiedEvidence = evidence.filter((item) => latestEvidenceAssessment(item.id)?.assessment === "official_source_verified");
 
   return (
     <section className="space-y-4 rounded-lg border-2 border-[#293A50] bg-white p-4 print:break-inside-avoid">
@@ -282,6 +363,11 @@ export function CaseLegalEventsSection({ record, canEdit }: { record: TrademarkR
             <article key={item.id} className="border-b border-[#293A50]/15 pb-2 text-sm">
               <div className="font-semibold">{item.evidence_kind.replaceAll("_", " ")}</div>
               <div className="text-xs text-[#293A50]/70">{item.source || "Source not recorded"} · {item.source_reference || "No reference"} · Received {new Date(item.office_received_at).toLocaleDateString()}</div>
+              {latestEvidenceAssessment(item.id) && (
+                <div className="mt-1 font-mono text-[10px] text-[#293A50]/80">
+                  Latest assessment: {latestEvidenceAssessment(item.id)?.assessment.replaceAll("_", " ")} · {latestEvidenceAssessment(item.id)?.reason}
+                </div>
+              )}
               {canEdit && item.evidence_kind === "opposition_information" && (
                 <button type="button" disabled={perform.isPending} className="mt-1 border border-[#805D33] px-2 py-1 font-mono text-[10px] font-bold text-[#805D33]" onClick={() => perform.mutate(() => supabase.rpc("record_case_evidence_assessment", { p_evidence_id: item.id, p_assessment: "reliable_information", p_reason: "Evidence reviewed as reliable opposition information", p_supporting_reference: item.source_reference }))}>Verify reliable information and place hold</button>
               )}
@@ -295,12 +381,36 @@ export function CaseLegalEventsSection({ record, canEdit }: { record: TrademarkR
 
       {canEdit && (
         <div className="grid gap-3 lg:grid-cols-2">
+          <form className="space-y-2 border border-[#293A50]/30 bg-[#F5F7FA] p-3" onSubmit={addDocumentEventHandler}>
+            <h3 className="font-mono text-xs font-bold uppercase">Record Document Dispatch or Physical Receipt</h3>
+            <p className="text-xs text-[#293A50]/70">This records document movement. It does not create a verified legal-service deadline.</p>
+            <select value={documentEventType} onChange={(event) => setDocumentEventType(event.target.value)} className="w-full border border-[#293A50] bg-white px-2 py-2">
+              <option value="document_prepared">Document Prepared</option>
+              <option value="officially_dispatched">Officially Dispatched</option>
+              <option value="physically_received_by_office">Physically Received by Office</option>
+              <option value="physically_received_by_applicant">Physically Received by Applicant</option>
+            </select>
+            <select aria-label="Document opposition matter" value={documentEventOppositionId} onChange={(event) => setDocumentEventOppositionId(event.target.value)} className="w-full border border-[#293A50] bg-white px-2 py-2">
+              <option value="">Not linked to an opposition</option>
+              {oppositions.map((opposition) => <option key={opposition.id} value={opposition.id}>{opposition.operational_summary || `Opposition ${opposition.id.slice(0, 8)}`}</option>)}
+            </select>
+            <select aria-label="Linked evidence" value={documentEventEvidenceId} onChange={(event) => setDocumentEventEvidenceId(event.target.value)} className="w-full border border-[#293A50] bg-white px-2 py-2">
+              <option value="">No evidence linked</option>
+              {evidence.map((item) => <option key={item.id} value={item.id}>{item.evidence_kind.replaceAll("_", " ")} · {item.source_reference || item.id.slice(0, 8)}</option>)}
+            </select>
+            <input required value={documentType} onChange={(event) => setDocumentType(event.target.value)} placeholder="Document type" className="w-full border border-[#293A50] bg-white px-2 py-2" />
+            <input value={documentRecipient} onChange={(event) => setDocumentRecipient(event.target.value)} placeholder="Recipient or receiving party" className="w-full border border-[#293A50] bg-white px-2 py-2" />
+            <input value={documentReference} onChange={(event) => setDocumentReference(event.target.value)} placeholder="Tracking or document reference" className="w-full border border-[#293A50] bg-white px-2 py-2" />
+            <label className="block text-xs">Event date<input required type="date" value={documentEventDate} onChange={(event) => setDocumentEventDate(event.target.value)} className="mt-1 w-full border border-[#293A50] bg-white px-2 py-2" /></label>
+            <button type="submit" disabled={perform.isPending} className="border-2 border-[#293A50] bg-white px-3 py-2 font-mono text-xs font-bold">Record Document Event</button>
+          </form>
+
           <form className="space-y-2 border border-[#293A50]/30 bg-[#F5F7FA] p-3" onSubmit={addServiceEvent}>
             <h3 className="font-mono text-xs font-bold uppercase">Record Verified Legal Service</h3>
             <p className="text-xs text-[#293A50]/70">Requires official-source-verified evidence. Physical receipt alone is not legal service.</p>
             <select required aria-label="Official service evidence" value={serviceEvidenceId} onChange={(event) => setServiceEvidenceId(event.target.value)} className="w-full border border-[#293A50] bg-white px-2 py-2">
               <option value="">Select verified evidence</option>
-              {officialEvidence.map((item) => <option key={item.id} value={item.id}>{item.evidence_kind.replaceAll("_", " ")} · {item.source_reference || item.id.slice(0, 8)}</option>)}
+              {verifiedEvidence.map((item) => <option key={item.id} value={item.id}>{item.evidence_kind.replaceAll("_", " ")} · {item.source_reference || item.id.slice(0, 8)}</option>)}
             </select>
             <select aria-label="Related opposition" value={serviceOppositionId} onChange={(event) => setServiceOppositionId(event.target.value)} className="w-full border border-[#293A50] bg-white px-2 py-2">
               <option value="">Not linked to an opposition</option>
@@ -317,16 +427,20 @@ export function CaseLegalEventsSection({ record, canEdit }: { record: TrademarkR
           <form className="space-y-2 border border-[#293A50]/30 bg-[#F5F7FA] p-3" onSubmit={addDeadlineAssessment}>
             <h3 className="font-mono text-xs font-bold uppercase">Assess Opposition Response Deadline</h3>
             <p className="text-xs text-[#293A50]/70">Enter only a deadline supported by verified service and a documented legal source; no duration is prefilled.</p>
+            <select value={deadlineAssessmentState} onChange={(event) => setDeadlineAssessmentState(event.target.value)} className="w-full border border-[#293A50] bg-white px-2 py-2">
+              <option value="unresolved">Unresolved - no due date</option>
+              <option value="verified">Verified from legal source</option>
+            </select>
             <select required value={deadlineOppositionId} onChange={(event) => setDeadlineOppositionId(event.target.value)} className="w-full border border-[#293A50] bg-white px-2 py-2">
               <option value="">Select opposition matter</option>
               {oppositions.map((opposition) => <option key={opposition.id} value={opposition.id}>{opposition.operational_summary || opposition.id}</option>)}
             </select>
             <select required value={deadlineServiceId} onChange={(event) => setDeadlineServiceId(event.target.value)} className="w-full border border-[#293A50] bg-white px-2 py-2">
               <option value="">Select verified legal-service event</option>
-              {documentEvents.filter((item) => item.event_type === "legally_served").map((item) => <option key={item.id} value={item.id}>{item.document_type} · {new Date(item.event_at).toLocaleDateString()}</option>)}
+              {documentEvents.filter((item) => item.event_type === "legally_served" && (!deadlineOppositionId || !item.opposition_id || item.opposition_id === deadlineOppositionId)).map((item) => <option key={item.id} value={item.id}>{item.document_type} · {new Date(item.event_at).toLocaleDateString()}</option>)}
             </select>
-            <input required type="date" aria-label="Verified legal due date" value={deadlineDate} onChange={(event) => setDeadlineDate(event.target.value)} className="w-full border border-[#293A50] bg-white px-2 py-2" />
-            <input required value={deadlineSource} onChange={(event) => setDeadlineSource(event.target.value)} placeholder="Verified legal rule/source" className="w-full border border-[#293A50] bg-white px-2 py-2" />
+            {deadlineAssessmentState === "verified" && <input required type="date" aria-label="Verified legal due date" value={deadlineDate} onChange={(event) => setDeadlineDate(event.target.value)} className="w-full border border-[#293A50] bg-white px-2 py-2" />}
+            <input required={deadlineAssessmentState === "verified"} value={deadlineSource} onChange={(event) => setDeadlineSource(event.target.value)} placeholder="Verified legal rule/source" className="w-full border border-[#293A50] bg-white px-2 py-2" />
             <button type="submit" disabled={perform.isPending || !deadlineOppositionId || !deadlineServiceId} className="border-2 border-[#293A50] bg-white px-3 py-2 font-mono text-xs font-bold">Save Verified Assessment</button>
           </form>
 
@@ -394,6 +508,43 @@ export function CaseLegalEventsSection({ record, canEdit }: { record: TrademarkR
                 </div>
               ))}
             </article>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-3">
+        <div className="border border-[#293A50]/30 p-3">
+          <h3 className="mb-2 font-mono text-xs font-bold uppercase">Publication Assessments</h3>
+          {publicationAssessments.length === 0 && <p className="text-sm italic text-[#293A50]/60">No publication assessment recorded.</p>}
+          {publicationAssessments.map((item) => (
+            <div key={item.id} className="border-b border-[#293A50]/10 py-2 text-sm">
+              <strong>{item.assessment_state === "verified" ? "Verified" : item.assessment_state}</strong>
+              {item.publication_date && <div className="text-xs">Publication date: {item.publication_date}</div>}
+              {item.assessed_end_date && <div className="text-xs">Assessed end date: {item.assessed_end_date}</div>}
+              <div className="text-xs text-[#293A50]/70">{item.rule_source_reference || "No rule source recorded"} · {new Date(item.assessed_at).toLocaleString()}</div>
+            </div>
+          ))}
+        </div>
+        <div className="border border-[#293A50]/30 p-3">
+          <h3 className="mb-2 font-mono text-xs font-bold uppercase">Payment Process Readiness History</h3>
+          {readinessEvents.length === 0 && <p className="text-sm italic text-[#293A50]/60">No readiness decision recorded.</p>}
+          {readinessEvents.map((item) => (
+            <div key={item.id} className="border-b border-[#293A50]/10 py-2 text-sm">
+              <strong>{item.decision}</strong>
+              <div className="text-xs">{item.reason}</div>
+              <div className="text-xs text-[#293A50]/70">{new Date(item.decided_at).toLocaleString()}</div>
+            </div>
+          ))}
+        </div>
+        <div className="border border-[#293A50]/30 p-3">
+          <h3 className="mb-2 font-mono text-xs font-bold uppercase">Opposition Hold Audit History</h3>
+          {holdEvents.length === 0 && <p className="text-sm italic text-[#293A50]/60">No hold event recorded.</p>}
+          {holdEvents.map((item) => (
+            <div key={item.id} className="border-b border-[#293A50]/10 py-2 text-sm">
+              <strong>{item.event_type}</strong>
+              <div className="text-xs">{item.reason}</div>
+              <div className="text-xs text-[#293A50]/70">{new Date(item.occurred_at).toLocaleString()}</div>
+            </div>
           ))}
         </div>
       </div>

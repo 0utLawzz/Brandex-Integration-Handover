@@ -1,8 +1,48 @@
 # Brandex Database CMS Progress
 
+## Vercel Preview Preparation — 13 December 2026
+
+**Status: PREVIEW BRANCH PREPARED — deployment and disposable Supabase setup remain owner actions**
+
+- Created the dedicated `preview/vercel-testing` branch from the current integration branch while preserving all local audit, integration UI, and documentation changes.
+- Confirmed Vercel root build settings and added an explicit single-page application route rewrite; no production domain or credentials were configured.
+- Confirmed the frontend requires a Supabase PostgreSQL database, Supabase Auth, RLS, RPCs/triggers, and private Storage.
+- Added Vercel deployment, disposable Supabase setup, environment-variable, and deployment-status guides under `docs/handover/`.
+- No Vercel project or disposable Supabase project is configured from this environment; no preview URL or live browser/database validation is available.
+- The five owner-deferred decisions remain unresolved known limitations and are not changed by this preparation.
+
+## Handover Audit — 13 December 2026
+
+**Status: CONTINUING INDEPENDENT INTEGRATION WORK — owner-deferred risks remain unchanged**
+
+- Completed the next independent development milestone for case evidence and legal-event handling:
+  - Added a staff-facing document dispatch/physical receipt event form while preserving separate legal-service entry.
+  - Added latest evidence-assessment display and restricted the verified legal-service evidence selector to officially source-verified evidence.
+  - Added unresolved versus verified opposition-deadline assessment states and persisted the authenticated assessor rather than a null reviewer.
+  - Added publication-assessment, payment-readiness, and opposition-hold audit-history displays.
+  - Added mobile/short-viewport scrolling to the Boss Approval Panel dialog.
+- The five owner-deferred items remain unresolved and documented as known limitations:
+  - permanent case deletion protection;
+  - stage-work execution/completion and Ledger financial-posting separation;
+  - final Owner/Operator/Boss role mapping;
+  - final publication and Demand Note legal gates;
+  - remaining deadline, evidence and service-rule decisions.
+- No deferred decision was guessed or silently implemented.
+- Validation: TypeScript/lint passed, production build passed with the existing large-chunk advisory, PGlite database tests passed 16/16, remaining unit tests passed 218/218, and `git diff --check` passed.
+- No production database, live office workflow, deployment, commit, or push was performed.
+
+**Status: HANDOVER VERIFIED — READ-ONLY AUDIT DOCUMENTATION IN PROGRESS**
+
+- Private continuation repository: [`0utLawzz/Brandex-Integration-Handover`](https://github.com/0utLawzz/Brandex-Integration-Handover).
+- Working branch: `integration/shared-modules-development`; verified handover commit: `e81f1e78de606e6d418b8d57d31c2795338ed91b`.
+- The handover snapshot is a development continuation workspace, not a production deployment. Original Brandex repositories, production systems, and databases remain untouched.
+- The resumed audit has inspected the two integration migrations, approval authorization and execution, design references, legal-service/deadline/opposition flows, Demand Note handling, lifecycle controls, and audit history.
+- Confirmed risks and owner decisions are recorded in [Resumed Audit Report](docs/handover/RESUMED-AUDIT-REPORT.md) and [Owner Decisions Required](docs/handover/OWNER-DECISIONS-REQUIRED.md).
+- Audit and independent integration UI changes are included on the current local preview branch. No permissions, migrations, production systems, or production branches have been changed.
+
 ## Module Integration — 12 December 2026
 
-**Status: INTEGRATION IMPLEMENTED — isolated development branch; owner review remains**
+**Status: INTEGRATION IMPLEMENTED — isolated development branch; audit and owner review remain**
 
 - Development branch: `integration/shared-modules-development`.
 - Existing production repositories, databases, deployments and historical data remain unchanged.
@@ -14,10 +54,10 @@
 - Blocked until owner clarification: TM-56/TM-57 meaning, verified legal periods and service proof, role mapping, and statutory extension form.
 - Added the Boss Approval Panel route with case-identity confirmation, request decisions, same-user exception reason, and separately approved stage-work execution.
 - Added case evidence, legal-service and deadline assessment, opposition hold, payment-readiness and stage-work UI flows with server-side authorization and validation.
-- Stage-work completion records a charge only from the linked client's agreed rate; it does not advance legal workflow.
+- The current approved stage-work execution flow creates a Ledger charge from the linked client's agreed rate in the same operation. It does not advance legal workflow, but this coupling conflicts with the required separation of execution and financial posting and is documented as a high-severity audit finding.
 - Added lifecycle/archive guards, active-opposition progression holds, configurable deadline rules, approval audit events, and disposable PGlite coverage in forward-only migrations.
 - Validation after integration changes: 234 tests passing, TypeScript check passing, production build passing; Vite reports an existing large-chunk advisory.
-- Remaining owner review: statutory/legal periods and source references, extension form, legal terms and abbreviations, and role mapping beyond the current Admin permission.
+- Remaining work: resolve the audit findings and owner decisions before any implementation changes, migration application, or production-related work.
 
 **Last updated: 12 December 2026 — Brandex Module Integration**
 

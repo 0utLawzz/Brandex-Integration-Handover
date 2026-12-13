@@ -210,8 +210,8 @@ export function ApprovalPage() {
         )}
 
         {selected && (
-          <div className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true">
-            <div className="w-full max-w-xl border-2 border-[#293A50] bg-[#F5F7FA] p-5 shadow-[8px_8px_0_#293A50]">
+          <div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/50 p-2 sm:p-4" role="dialog" aria-modal="true">
+            <div className="max-h-[calc(100vh-1rem)] w-full max-w-xl overflow-y-auto border-2 border-[#293A50] bg-[#F5F7FA] p-4 shadow-[8px_8px_0_#293A50] sm:max-h-[calc(100vh-2rem)] sm:p-5">
               <div className="mb-4 flex items-start justify-between border-b border-[#293A50]/30 pb-3">
                 <div>
                   <div className="font-mono text-xs font-bold text-[#C63D33]">DECIDE APPROVAL REQUEST</div>

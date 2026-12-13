@@ -27,6 +27,8 @@
 - [x] Lifecycle/archive protections, active-opposition hold enforcement, and audit history added in forward-only migrations.
 - [x] Branding reference, terminology mappings, and regression coverage included.
 - [x] Final TypeScript check, full unit/PGlite suite, and production build completed on the isolated branch.
+- [x] Completed independent evidence/document-event usability work: dispatch and physical receipt entry, verified-evidence filtering, authenticated opposition-deadline assessor, unresolved deadline support, and publication/readiness/hold history display.
+- [x] Improved the Approval Panel dialog for short and mobile viewports without changing role or permission rules.
 
 ## In progress
 
@@ -74,9 +76,12 @@
 - Confirm authoritative statutory publication/opposition periods, acceptable legal-service evidence, and applicable extension form.
 - Confirm role mapping for Owner/Operator/Boss; implementation currently authorizes the repository's existing Admin role.
 - Confirm Demand Note acknowledgement and payment-readiness business rules and whether prior calendar periods remain operational reminders only.
+- Permanent case deletion protection, stage-work/Ledger separation, final Owner/Operator/Boss role mapping, final publication/Demand Note legal gates, and remaining deadline/evidence/service decisions are intentionally deferred by owner direction pending practical application testing. They remain known limitations, not resolved findings.
 
 ## Handoff
 
 - Current branch: `integration/shared-modules-development`.
-- No commit, push, merge, production deployment, production migration, or historical data import was performed.
-- Review the unresolved owner-review items before expanding approval actions or proceeding to production work.
+- Verified handover commit pushed to the private continuation repository: `e81f1e78de606e6d418b8d57d31c2795338ed91b`.
+- The resumed audit is documented in [RESUMED-AUDIT-REPORT.md](RESUMED-AUDIT-REPORT.md); unresolved business, legal, and permission decisions are listed in [OWNER-DECISIONS-REQUIRED.md](OWNER-DECISIONS-REQUIRED.md).
+- The audit documentation edits are local and uncommitted. No merge, production deployment, production migration, or historical data import has occurred.
+- Review the audit findings and owner decisions before any substantive code or permission changes.

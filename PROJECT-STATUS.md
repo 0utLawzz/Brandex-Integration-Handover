@@ -1,6 +1,6 @@
 # Brandex Integration Handover — Project Status
 
-**Status:** Integration handover is complete. The dedicated Vercel Preview branch and deployment/database setup documentation are prepared; Vercel and disposable Supabase project setup remain unverified owner actions.
+**Status:** Integration handover and dedicated Vercel Preview branch are prepared. The owner supplied a Supabase project URL; project state, database connection, migrations, and Vercel Preview deployment remain unverified.
 
 ## Completed milestones
 
@@ -13,17 +13,20 @@
 ## Current development phase
 
 - **Repository:** [`0utLawzz/Brandex-Integration-Handover`](https://github.com/0utLawzz/Brandex-Integration-Handover) (private).
-- **Working branch:** `integration/shared-modules-development`.
-- **Verified handover commit:** `e81f1e78de606e6d418b8d57d31c2795338ed91b`.
-- **Preview branch:** [`preview/vercel-testing`](https://github.com/0utLawzz/Brandex-Integration-Handover/tree/preview/vercel-testing), pushed and verified; current deployment status is recorded in `docs/handover/DEPLOYMENT-AND-DATABASE-STATUS.md`.
+- **Working branch:** `preview/vercel-testing`.
+- **Starting branch commit for this setup:** `f71bc471899663fd20d1decd53713d75896d5b8d`.
+- **Supabase project provided by owner:** `https://wkbyogrbplmdtbaklzmv.supabase.co` (project reference from URL: `wkbyogrbplmdtbaklzmv`); no credentials or remote schema state were available.
+- The private repository's default branch remains `integration/shared-modules-development`; do not change it.
 - This repository is the continuation workspace, not a production deployment.
-- The resumed audit is limited to migrations, permissions and approvals, design consistency, integrated workflows, and documentation. No code or authorization changes are being made.
+- Original Brandex repositories remain preserved and untouched.
 
 ## Pending work
 
 - Import the pushed preview branch into the owner's Vercel account, restrict Preview access, and deploy without production promotion.
-- Create a disposable Supabase test project, apply the full migration sequence there, configure test-only Auth and Preview variables, and verify RLS/Storage.
-- Run the end-to-end synthetic user journey and update deployment results in `docs/handover/DEPLOYMENT-AND-DATABASE-STATUS.md`.
+- Verify the supplied Supabase project identity and migration history/schema before any migration apply. Review the conditional data deletion in migration `20261003121144_unique_tm_number.sql` first.
+- Owner enters `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for Preview directly in Vercel.
+- Import/deploy only the `preview/vercel-testing` branch in Vercel; then test Auth, RLS, Storage, and synthetic user flows.
+- Update deployment results in `docs/handover/DEPLOYMENT-AND-DATABASE-STATUS.md`.
 - Continue independent integration milestones; the five owner-deferred decisions remain pending until practical application testing provides feedback.
 
 ## Known blockers and risks
@@ -37,8 +40,8 @@
 
 ## Important decisions and safeguards
 
-- Keep all production repositories, deployments, databases, and historical data untouched. Included migrations remain unapplied outside disposable tests.
-- Do not deploy, import historical records, apply production migrations, commit, push, or merge without separate authorization.
+- Keep all three original Brandex repositories, production deployments/databases, and historical data untouched. Migrations remain unapplied to the supplied project.
+- This task authorizes committing and pushing these verified documentation updates only to `preview/vercel-testing`; do not deploy, import historical records, apply production migrations, or merge.
 - Preserve the distinctions between preliminary evidence, official dispatch, physical receipt, and verified legal service.
 - Reliable opposition information can create a workflow hold; an unverified report must not create a legal response deadline.
 - Demand Note eligibility, acknowledgement, and physical receipt are separate events.
@@ -48,12 +51,12 @@
 
 ## Validation evidence
 
-Audit-run checks are recorded in [the resumed audit report](docs/handover/RESUMED-AUDIT-REPORT.md). Earlier integration validation passed `npm run lint`, `npm test` (234 tests across 10 files), `npm run build` (with a large-chunk advisory), and `git diff --check`; these earlier results predate the current documentation-only audit edits.
+Audit-run checks are recorded in [the resumed audit report](docs/handover/RESUMED-AUDIT-REPORT.md). After the current deployment-documentation updates, `npm run lint` passed, `npm test` passed (234 tests across 10 files, including 16 database migration tests), `npm run build` passed with the existing large-chunk advisory, and `git diff --check` passed.
 
 No live Supabase project, production database, deployment, or browser acceptance flow was exercised during the audit.
 
 ## Next recommended actions
 
 1. In Vercel, import the private repository and deploy only the `preview/vercel-testing` branch with Preview protection enabled.
-2. Create and configure the disposable Supabase project using `docs/handover/SUPABASE-TEST-SETUP.md`; enter only the public test-project values in Vercel Preview settings.
+2. Verify the owner-supplied Supabase project and follow `docs/handover/SUPABASE-TEST-SETUP.md`; enter only its public URL and publishable key in Vercel Preview settings.
 3. Perform the documented synthetic browser journey and capture verified results. Do not connect production systems or treat the deferred audit risks as resolved.

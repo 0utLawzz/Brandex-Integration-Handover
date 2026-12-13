@@ -2,14 +2,18 @@
 
 ## Vercel Preview Preparation — 13 December 2026
 
-**Status: PREVIEW BRANCH PREPARED — deployment and disposable Supabase setup remain owner actions**
+**Status: PREVIEW BRANCH PREPARED — owner-supplied Supabase project and Vercel deployment remain unverified**
 
 - Created the dedicated `preview/vercel-testing` branch from the current integration branch while preserving all local audit, integration UI, and documentation changes.
-- Pushed and verified the preview branch; latest branch commit is `690c7e431424c5ef5332467c52be0db2a56f5d8f`. The private repository's default branch remains `integration/shared-modules-development`.
+- The existing preview branch base was verified at `f71bc471899663fd20d1decd53713d75896d5b8d`; the private repository's default branch remains `integration/shared-modules-development`.
 - Confirmed Vercel root build settings and added an explicit single-page application route rewrite; no production domain or credentials were configured.
 - Confirmed the frontend requires a Supabase PostgreSQL database, Supabase Auth, RLS, RPCs/triggers, and private Storage.
-- Added Vercel deployment, disposable Supabase setup, environment-variable, and deployment-status guides under `docs/handover/`.
-- No Vercel project or disposable Supabase project is configured from this environment; no preview URL or live browser/database validation is available.
+- Documented the owner-supplied project `https://wkbyogrbplmdtbaklzmv.supabase.co` as non-production but persistent; its existing schema, migration history, Auth, RLS and Storage state are unknown.
+- Documented the ordered 25-migration sequence and identified that migration `20261003121144_unique_tm_number.sql` conditionally deletes an exact matching trademark record and pending outbox rows. Do not apply migrations before project state and this condition are reviewed.
+- Documented the Preview-only variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; no service-role key, database password or other privileged credential is required by the browser app.
+- Added Vercel deployment, Supabase setup, environment-variable, and deployment-status guides under `docs/handover/`.
+- No Vercel project or Supabase credentials/CLI are available from this environment; no migration has been applied, database connection verified, Preview URL obtained, or live browser flow tested.
+- Local verification after these documentation updates: `npm run lint` passed, `npm test` passed (234 tests across 10 files, including 16 database migration tests), `npm run build` passed with the existing large-chunk advisory, and `git diff --check` passed. No hosted database verification was performed.
 - The five owner-deferred decisions remain unresolved known limitations and are not changed by this preparation.
 
 ## Handover Audit — 13 December 2026

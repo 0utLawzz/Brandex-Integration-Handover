@@ -4,7 +4,7 @@
 
 This project is prepared for a Vercel Preview deployment from the dedicated Git branch `preview/vercel-testing`. No Vercel project credentials or CLI are available in this environment, so no Vercel project was created and no deployment URL is claimed.
 
-The GitHub repository is private. The preview is for synthetic records and development feedback only. Do not connect a production Supabase project, real office users, real client records, the Brandex production domain, or production secrets.
+The GitHub repository is private. The owner has supplied the initial Brandex Supabase project (`https://wkbyogrbplmdtbaklzmv.supabase.co`) for non-production testing. The project may be retained and is not assumed disposable. Use only synthetic records and development feedback. Do not connect an original repository's production project, real office users, real client records, the Brandex production domain, or production secrets.
 
 ## Vercel compatibility audit
 
@@ -27,7 +27,7 @@ The `src/lib/database.test.ts` file uses Node.js filesystem APIs only in the Vit
 
 1. In Vercel, import the private repository `0utLawzz/Brandex-Integration-Handover`. Authorize repository access only through Vercel's GitHub integration; do not paste a GitHub token into source or documentation.
 2. Set the project root to `.` (repository root) and confirm the build settings in the table above.
-3. Configure the two Preview variables listed in [Environment Variables](ENVIRONMENT-VARIABLES.md), using only a newly created disposable Supabase project.
+3. Configure the two Preview variables listed in [Environment Variables](ENVIRONMENT-VARIABLES.md) for the owner-supplied non-production project.
 4. Set the deployment protection option to Vercel Authentication or another owner-approved access restriction. Do not assume the Supabase login screen alone prevents public access to the preview URL.
 5. Configure Preview deployments for `preview/vercel-testing`. Keep the Production branch separate and do not click Promote to Production.
 6. Do not add a custom domain or alter DNS.
@@ -43,7 +43,7 @@ Installing the current manifest reported three dependency advisories (two modera
 
 ## Preview smoke test
 
-After Vercel and the disposable Supabase project have been configured:
+After Vercel has been configured and the owner-supplied Supabase project's identity, schema, and migration history have been reviewed:
 
 1. Confirm the deployment URL is a Vercel Preview URL and protected by the configured access control.
 2. Confirm the sign-in page loads and test-only invited staff can sign in.
@@ -52,7 +52,7 @@ After Vercel and the disposable Supabase project have been configured:
 5. Open the Approval Panel and inspect test requests; do not execute work that may create a Ledger charge.
 6. Open the Ledger interface and confirm it displays only synthetic testing data; do not record real payments or receipts.
 7. Confirm a direct refresh on `/approvals`, `/payments`, and `/record/<synthetic-id>` returns the SPA rather than a Vercel 404.
-8. Inspect the browser network panel and Supabase project reference to ensure requests point only to the disposable test project.
+8. Inspect the browser network panel and Supabase project reference to ensure requests point only to the supplied non-production project.
 9. Record each result in `DEPLOYMENT-AND-DATABASE-STATUS.md`.
 
-No login, route, database, or browser flow is considered verified until performed against the actual protected Preview deployment and disposable project.
+No login, route, database, or browser flow is considered verified until performed against the actual protected Preview deployment and the owner-supplied non-production project.

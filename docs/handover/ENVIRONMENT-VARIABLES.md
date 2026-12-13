@@ -1,13 +1,13 @@
 # Environment Variable Checklist
 
-Only the two public Supabase configuration values below belong in the Vercel Preview environment for the browser application. No Production values are required or authorized for this testing deployment.
+Only the two public Supabase configuration values below belong in the Vercel Preview environment for the browser application. The owner-supplied initial Brandex project is `https://wkbyogrbplmdtbaklzmv.supabase.co`; its URL/reference is public configuration, not a credential. No Production values are required or authorized for this Preview.
 
 | Variable | Purpose | Classification | Vercel environment | Required now |
 |---|---|---|---|---|
-| `VITE_SUPABASE_URL` | URL of the disposable Supabase testing project used by the browser client | Public configuration; embedded in the browser bundle | Preview only | Yes, after test project creation |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable/anonymous client key for the disposable test project; database RLS and Auth remain the security boundary | Public client key; embedded in the browser bundle and not a secret | Preview only | Yes, after test project creation |
+| `VITE_SUPABASE_URL` | URL of the owner-supplied Brandex Supabase project (`https://wkbyogrbplmdtbaklzmv.supabase.co`) used by the browser client | Public configuration; embedded in the browser bundle | Preview only | Yes |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable client key for the supplied project; the current code does not read `VITE_SUPABASE_ANON_KEY`. Database RLS and Auth remain the security boundary | Public client key; embedded in the browser bundle and not a secret | Preview only | Yes |
 
-Obtain both values from the **disposable test project** dashboard and enter them directly in Vercel's Environment Variables settings. Do not paste the values into GitHub, source files, markdown, chat, or issue comments. Do not use values copied from a production project.
+Obtain both values from the supplied project's Supabase dashboard and enter them directly in Vercel's Preview Environment Variables settings. The owner will do this securely. The project URL is public configuration, not a credential; do not put the publishable key in GitHub files, source code, markdown, or chat. Do not enter service-role keys, database passwords, or other privileged credentials.
 
 ## Not Vercel variables
 
@@ -28,9 +28,9 @@ These are not required by the browser frontend and must not be added as `VITE_*`
 
 ## Environment policy
 
-- Configure only **Preview** for this branch. Leave Vercel Production variables unset for this project until separately authorized.
-- Keep Vercel Preview values isolated from future Production values.
-- Use a new disposable Supabase project; never connect real production credentials.
+- Configure only **Preview** for this branch. Leave Vercel Production variables unset until separately authorized.
+- Treat the supplied Supabase project as non-production but persistent; it may be retained and must not be casually reset, deleted, or replaced.
+- Use only synthetic records and test users in it. The Supabase project URL does not establish that its database is empty or that migrations have been applied.
 - Keep Vercel deployment protection enabled for Preview and configure only exact test redirect URLs in Supabase Auth.
 - Local `.env`, `.env.local`, `.env.*.local`, and `.vercel` paths are ignored by `.gitignore`; verify no environment files are tracked before committing.
 - Vite exposes every `VITE_*` value in the generated browser bundle. Only public, restricted Supabase client configuration is suitable for these names.

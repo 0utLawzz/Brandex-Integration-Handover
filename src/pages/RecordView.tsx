@@ -13,6 +13,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecordModal } from "@/components/RecordModal";
 import { StageDocumentsSection } from "@/components/StageDocumentsSection";
+import { WorkflowDocumentsPanel } from "@/components/WorkflowDocumentsPanel";
 import {
   CaseWorkflowSection,
   StagePaymentsSection,
@@ -353,6 +354,22 @@ export function RecordView() {
                 <Field label="Client Code" value={record.clientCode} />
                 <Field label="Case Number" value={record.caseNumber} />
                 <Field label="Applicant Name" value={record.clientName} wide />
+                <Field label="Workflow Serial Number" value={record.serialNo} />
+                <Field label="Trademark Category" value={record.trademarkCategory} />
+                <Field label="Mark Name" value={record.markName} />
+                <Field label="Applicant Name for Documents" value={record.applicantName} />
+                <Field label="Father / Guardian Name" value={record.fatherName} />
+                <Field label="CNIC" value={record.cnic} />
+                <Field label="Issue Date" value={record.issueDate} />
+                <Field label="Expiry Date" value={record.expiryDate} />
+                <Field label="Trading As" value={record.tradingAs} />
+                <Field label="Year of Use" value={record.usageYear} />
+                <Field label="Class Description" value={record.classDescription} wide />
+                <Field label="Applicant Address" value={record.applicantAddress} wide />
+                <Field label="Consultant Name" value={record.consultantName} />
+                <Field label="Consultant Address" value={record.consultantAddress} wide />
+                <Field label="Tracking Identifier" value={record.trackingId} />
+                <Field label="Google Drive Case Folder ID" value={record.driveFolderId} wide />
               </div>
             </div>
 
@@ -365,6 +382,7 @@ export function RecordView() {
             {/* 4. Case Documents */}
             <CaseEventsSection record={record} canEdit={canEdit} />
             <CaseLegalEventsSection record={record} canEdit={canEdit} />
+            <WorkflowDocumentsPanel record={record} />
             <StageDocumentsSection
               trademarkId={record.id}
               currentStage={record.stage}

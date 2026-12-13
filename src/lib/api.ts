@@ -48,6 +48,8 @@ export interface TrademarkRecord {
   tmNo: string;
   appClass: string;
   stage: string;
+  lifecycleState?: string;
+  isArchived?: boolean;
   subStage: string;
   caseType: string;
   agent: string;
@@ -87,6 +89,22 @@ export interface TrademarkRecord {
   stage4Paid?: boolean;
   stage4PaidDate?: string | null;
   paymentReference?: string | null;
+  serialNo?: string;
+  trademarkCategory?: string;
+  classDescription?: string;
+  markName?: string;
+  applicantName?: string;
+  fatherName?: string;
+  cnic?: string;
+  issueDate?: string;
+  expiryDate?: string;
+  tradingAs?: string;
+  applicantAddress?: string;
+  usageYear?: string;
+  consultantName?: string;
+  consultantAddress?: string;
+  trackingId?: string;
+  driveFolderId?: string;
 }
 
 export interface TmMatches {
@@ -218,6 +236,22 @@ export interface TrademarkInput {
   stage3PaidDate?: string;
   stage4Paid?: boolean;
   stage4PaidDate?: string;
+  serialNo?: string;
+  trademarkCategory?: string;
+  classDescription?: string;
+  markName?: string;
+  applicantName?: string;
+  fatherName?: string;
+  cnic?: string;
+  issueDate?: string;
+  expiryDate?: string;
+  tradingAs?: string;
+  applicantAddress?: string;
+  usageYear?: string;
+  consultantName?: string;
+  consultantAddress?: string;
+  trackingId?: string;
+  driveFolderId?: string;
 }
 
 export interface TmSearchResult {
@@ -423,6 +457,24 @@ type SupabaseTrademarkRow = {
   stage4_paid?: boolean;
   stage4_paid_date?: string | null;
   payment_reference?: string | null;
+  serial_no?: string | null;
+  trademark_category?: string | null;
+  class_description?: string | null;
+  mark_name?: string | null;
+  applicant_name?: string | null;
+  father_name?: string | null;
+  cnic?: string | null;
+  issue_date?: string | null;
+  expiry_date?: string | null;
+  trading_as?: string | null;
+  applicant_address?: string | null;
+  usage_year?: string | null;
+  consultant_name?: string | null;
+  consultant_address?: string | null;
+  tracking_id?: string | null;
+  drive_folder_id?: string | null;
+  lifecycle_state?: string;
+  is_archived?: boolean;
 };
 
 function ensureConfigured() {
@@ -485,6 +537,8 @@ function rowToRecord(row: SupabaseTrademarkRow, signedImage = ""): TrademarkReco
     tmNo: row.tm_cpr_number ?? "",
     appClass: row.nice_class ?? "",
     stage: row.status,
+    lifecycleState: row.lifecycle_state ?? "ACTIVE",
+    isArchived: row.is_archived ?? false,
     subStage: row.sub_status ?? "",
     caseType: row.case_type ?? "",
     agent: row.agent ?? "",
@@ -524,6 +578,22 @@ function rowToRecord(row: SupabaseTrademarkRow, signedImage = ""): TrademarkReco
     stage4Paid: row.stage4_paid ?? false,
     stage4PaidDate: row.stage4_paid_date ?? null,
     paymentReference: row.payment_reference ?? null,
+    serialNo: row.serial_no ?? "",
+    trademarkCategory: row.trademark_category ?? "",
+    classDescription: row.class_description ?? "",
+    markName: row.mark_name ?? "",
+    applicantName: row.applicant_name ?? "",
+    fatherName: row.father_name ?? "",
+    cnic: row.cnic ?? "",
+    issueDate: row.issue_date ?? "",
+    expiryDate: row.expiry_date ?? "",
+    tradingAs: row.trading_as ?? "",
+    applicantAddress: row.applicant_address ?? "",
+    usageYear: row.usage_year ?? "",
+    consultantName: row.consultant_name ?? "",
+    consultantAddress: row.consultant_address ?? "",
+    trackingId: row.tracking_id ?? "",
+    driveFolderId: row.drive_folder_id ?? "",
   };
 }
 
@@ -602,6 +672,10 @@ const TRADEMARK_LIST_COLUMNS = [
   "stage3_paid", "stage3_paid_date",
   "stage4_paid", "stage4_paid_date",
   "payment_reference",
+  "lifecycle_state", "is_archived",
+  "serial_no", "trademark_category", "class_description", "mark_name", "applicant_name", "father_name", "cnic",
+  "issue_date", "expiry_date", "trading_as", "applicant_address", "usage_year",
+  "consultant_name", "consultant_address", "tracking_id", "drive_folder_id",
 ].join(",");
 
 /**
@@ -662,6 +736,22 @@ export function inputToRow(input: TrademarkInput) {
     notes: input.notes ?? null, // PRESERVE ORIGINAL CASE for free-form remarks
     logo_path: externalImage ? null : image, // PRESERVE EXACT PATH
     legacy_image_url: externalImage ? image : null, // PRESERVE EXACT URL
+    serial_no: normalizeBusinessUpper(input.serialNo),
+    trademark_category: normalizeBusinessUpper(input.trademarkCategory),
+    class_description: normalizeBusinessUpper(input.classDescription),
+    mark_name: normalizeBusinessUpper(input.markName),
+    applicant_name: normalizeBusinessUpper(input.applicantName),
+    father_name: normalizeBusinessUpper(input.fatherName),
+    cnic: normalizeBusinessUpper(input.cnic),
+    issue_date: input.issueDate || null,
+    expiry_date: input.expiryDate || null,
+    trading_as: normalizeBusinessUpper(input.tradingAs),
+    applicant_address: normalizeBusinessUpper(input.applicantAddress),
+    usage_year: normalizeBusinessUpper(input.usageYear),
+    consultant_name: normalizeBusinessUpper(input.consultantName),
+    consultant_address: normalizeBusinessUpper(input.consultantAddress),
+    tracking_id: normalizeBusinessUpper(input.trackingId),
+    drive_folder_id: input.driveFolderId?.trim() || null,
   };
 }
 
@@ -1260,11 +1350,186 @@ export interface ClientRef {
   name: string;
 }
 
+export interface ClientProfile {
+  code: string;
+  name: string;
+  client_prefix: string | null;
+  folder_reference: string | null;
+  city: string | null;
+  phone: string | null;
+  email: string | null;
+  father_name: string | null;
+  trading_as: string | null;
+  cnic: string | null;
+  address: string | null;
+  consultant_name: string | null;
+  drive_folder_id: string | null;
+  is_active: boolean;
+}
+
+export interface ClientCaseSummary {
+  id: string;
+  client_code: string;
+  client_name: string | null;
+  case_number: string;
+  application_name: string;
+  status: string;
+}
+
+export interface LedgerClientIdentity {
+  id: string;
+  client_code: string;
+  client_name: string | null;
+  city: string | null;
+  email: string | null;
+  phone: string | null;
+  is_active: boolean;
+}
+
+export interface LedgerClientIdentityLink {
+  id: string;
+  cms_client_code: string;
+  ledger_client_id: string;
+  reason: string;
+  linked_at: string;
+  unlinked_at: string | null;
+  unlink_reason: string | null;
+}
+
+export interface ClientDirectoryData {
+  clients: ClientProfile[];
+  cases: ClientCaseSummary[];
+  ledgerClients: LedgerClientIdentity[];
+  ledgerLinks: LedgerClientIdentityLink[];
+}
+
 export async function listClients(): Promise<ClientRef[]> {
   ensureConfigured();
   const { data, error } = await supabase.from("clients").select("code,name").order("code");
   throwIfError(error);
   return data ?? [];
+}
+
+export async function listClientDirectory(): Promise<ClientDirectoryData> {
+  ensureConfigured();
+  const [clientResult, ledgerResult, linkResult] = await Promise.all([
+    supabase.from("clients")
+      .select("code,name,client_prefix,folder_reference,city,phone,email,father_name,trading_as,cnic,address,consultant_name,drive_folder_id,is_active")
+      .order("code"),
+    supabase.from("ledger_clients")
+      .select("id,client_code,client_name,city,email,phone,is_active")
+      .order("client_code"),
+    supabase.from("ledger_client_identity_links")
+      .select("id,cms_client_code,ledger_client_id,reason,linked_at,unlinked_at,unlink_reason"),
+  ]);
+  throwIfError(clientResult.error);
+  throwIfError(ledgerResult.error);
+  throwIfError(linkResult.error);
+
+  const cases: ClientCaseSummary[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await supabase.from("trademarks")
+      .select("id,client_code,client_name,case_number,application_name,status")
+      .order("client_code")
+      .range(offset, offset + 499);
+    throwIfError(error);
+    cases.push(...(data ?? []) as ClientCaseSummary[]);
+    if (!data || data.length < 500) break;
+  }
+
+  return {
+    clients: (clientResult.data ?? []) as ClientProfile[],
+    cases,
+    ledgerClients: (ledgerResult.data ?? []) as LedgerClientIdentity[],
+    ledgerLinks: (linkResult.data ?? []) as LedgerClientIdentityLink[],
+  };
+}
+
+export async function saveClientProfile(profile: ClientProfile): Promise<void> {
+  ensureConfigured();
+  const code = profile.code.trim();
+  const name = profile.name.trim();
+  if (!code || !name) throw new Error("Client code and name are required.");
+  if (profile.client_prefix && !/^[A-Z][A-Z0-9]{0,7}$/.test(profile.client_prefix)) {
+    throw new Error("Client prefix must start with a letter and contain no more than eight letters or numbers.");
+  }
+  if (profile.drive_folder_id && !/^[A-Za-z0-9_-]{10,200}$/.test(profile.drive_folder_id)) {
+    throw new Error("Enter a Google Drive folder ID, not a full link.");
+  }
+  const { error } = await supabase.from("clients").upsert({
+    ...profile,
+    code,
+    name,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "code" });
+  throwIfError(error);
+}
+
+export async function linkLedgerClientToClient(input: {
+  clientCode: string;
+  ledgerClientId: string;
+  reason: string;
+}): Promise<void> {
+  ensureConfigured();
+  const reason = input.reason.trim();
+  if (reason.length < 8) throw new Error("Explain the identity match in at least 8 characters.");
+  const { error } = await supabase.rpc("link_ledger_client_to_client", {
+    p_cms_client_code: input.clientCode,
+    p_ledger_client_id: input.ledgerClientId,
+    p_reason: reason,
+  });
+  throwIfError(error);
+}
+
+export async function unlinkLedgerClientFromClient(input: {
+  linkId: string;
+  reason: string;
+}): Promise<void> {
+  ensureConfigured();
+  const reason = input.reason.trim();
+  if (reason.length < 8) throw new Error("Explain why the identity link is being removed (minimum 8 characters).");
+  const { error } = await supabase.rpc("unlink_ledger_client_from_client", {
+    p_link_id: input.linkId,
+    p_reason: reason,
+  });
+  throwIfError(error);
+}
+
+export interface WorkflowGeneratedDocument {
+  id: string;
+  document_type: "TM-1" | "TM-48";
+  document_name: string;
+  drive_url: string;
+  created_at: string;
+  created_by: string;
+}
+
+export async function listWorkflowGeneratedDocuments(caseId: string): Promise<WorkflowGeneratedDocument[]> {
+  ensureConfigured();
+  const { data, error } = await supabase.from("workflow_generated_documents")
+    .select("id,document_type,document_name,drive_url,created_at,created_by")
+    .eq("trademark_id", caseId)
+    .order("created_at", { ascending: false });
+  throwIfError(error);
+  return (data ?? []) as WorkflowGeneratedDocument[];
+}
+
+export async function generateWorkflowDocuments(caseId: string): Promise<void> {
+  ensureConfigured();
+  const { data, error } = await supabase.auth.getSession();
+  throwIfError(error);
+  const accessToken = data.session?.access_token;
+  if (!accessToken) throw new Error("Please sign in before generating documents.");
+  const response = await fetch("/api/workflow/documents", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ requestId: crypto.randomUUID(), caseId }),
+  });
+  const result = await response.json().catch(() => null) as { error?: string } | null;
+  if (!response.ok) throw new Error(result?.error || "Document generation could not be completed.");
 }
 
 export async function uploadImage(

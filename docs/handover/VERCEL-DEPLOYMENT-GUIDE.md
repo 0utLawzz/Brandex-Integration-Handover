@@ -19,7 +19,7 @@ The GitHub repository is private. The owner has supplied the initial Brandex Sup
 | Preview branch | `preview/vercel-testing` |
 | Production branch | Keep separate; do not promote this testing branch or enable a production deployment |
 
-`vercel.json` declares the Vite framework, install/build commands, output directory, and an SPA rewrite to `/index.html` so direct navigation and refreshes on Wouter routes resolve to the application. No server-side rendering or Vercel serverless functions are required by the frontend. The application is a static React/Vite SPA that connects directly to Supabase through the browser SDK.
+`vercel.json` declares the Vite framework, install/build commands, output directory, and an SPA rewrite to `/index.html` so direct navigation and refreshes on Wouter routes resolve to the application. The main application is a static React/Vite SPA that connects directly to Supabase through the browser SDK. The optional Google Drive document-generation feature adds one Node.js Vercel Function at `api/workflow/documents.ts`; it authenticates the current Supabase user and calls the Apps Script endpoint using server-only environment variables. The function refuses production execution and requires explicit Preview enablement.
 
 The `src/lib/database.test.ts` file uses Node.js filesystem APIs only in the Vitest development/test process; it is not imported by the production entry point. The two Deno Edge Functions under `supabase/functions/` are Supabase-hosted functions, not Vercel functions. No browser call to `supabase.functions.invoke` was found in the application source. Their operation is separate and optional for the main UI unless external sync/payment-status integrations are explicitly required.
 
@@ -27,7 +27,7 @@ The `src/lib/database.test.ts` file uses Node.js filesystem APIs only in the Vit
 
 1. In Vercel, import the private repository `0utLawzz/Brandex-Integration-Handover`. Authorize repository access only through Vercel's GitHub integration; do not paste a GitHub token into source or documentation.
 2. Set the project root to `.` (repository root) and confirm the build settings in the table above.
-3. Configure the two Preview variables listed in [Environment Variables](ENVIRONMENT-VARIABLES.md) for the owner-supplied non-production project.
+3. Configure the two public Preview variables listed in [Environment Variables](ENVIRONMENT-VARIABLES.md) for the owner-supplied non-production project. Configure the additional server-only Google Apps Script variables only if the owner has approved a test deployment and test folder.
 4. Set the deployment protection option to Vercel Authentication or another owner-approved access restriction. Do not assume the Supabase login screen alone prevents public access to the preview URL.
 5. Configure Preview deployments for `preview/vercel-testing`. Keep the Production branch separate and do not click Promote to Production.
 6. Do not add a custom domain or alter DNS.

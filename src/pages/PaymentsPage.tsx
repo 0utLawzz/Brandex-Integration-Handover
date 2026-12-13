@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
 import { supabase } from "@/lib/supabase";
@@ -182,6 +182,7 @@ const shortDate = (value: string | null | undefined) =>
 
 export function PaymentsPage() {
   const queryClient = useQueryClient();
+  const requestedClientId = useMemo(() => new URLSearchParams(window.location.search).get("clientId"), []);
 
   // Navigation: "dashboard" | "clients" | "reports" | "ledger"
   const [currentPage, setCurrentPage] = useState<"dashboard" | "clients" | "reports" | "ledger">("dashboard");
@@ -377,6 +378,13 @@ export function PaymentsPage() {
   const casesList = casesQuery.data || [];
   const ratesList = ratesQuery.data || [];
   const cmsTrademarks = cmsTrademarksQuery.data || [];
+
+  useEffect(() => {
+    if (requestedClientId && clientsList.some((client) => client.id === requestedClientId)) {
+      setActiveClientId(requestedClientId);
+      setCurrentPage("ledger");
+    }
+  }, [clientsList, requestedClientId]);
 
   // Rates lookup: [client_id][stage] => amount
   const clientRatesMap = useMemo(() => {

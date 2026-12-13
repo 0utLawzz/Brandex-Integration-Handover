@@ -1,5 +1,18 @@
 # Brandex Database CMS Progress
 
+## Workflow Clients and Document Drafts — 13 December 2026
+
+**Status: IMPLEMENTED AND VERIFIED LOCALLY WITH SYNTHETIC DATA — external Drive integration and hosted services remain unverified**
+
+- Added the shared Clients & Cases directory with editable Workflow client profiles, CMS case links, and Ledger account context.
+- Added administrator-only, reason-required CMS-client-to-Ledger-account links and an audited unlink flow. Matching names or client codes never create links automatically.
+- Extended case details with Workflow document-template fields and added a case-level document draft/history panel.
+- Added a Vercel server function for administrator-only Trademark Application Form (TM-1) and Agent Authorization Form (TM-48) drafts. Generation is disabled by default, blocks Production, requires saved source fields, and writes append-only history; generated drafts do not establish legal eligibility, execute work, or create a Ledger charge.
+- Google Drive folder entry accepts a URL or identifier. Interactive Google Picker, Apps Script permissions/templates, and generated links have not been verified against Google services.
+- Playwright verified the synthetic client directory and navigation to a synthetic case with its Workflow fields and document panel. The local mock Auth CORS configuration was corrected so the synthetic administrator is recognized. No live Supabase, Drive, Vercel, or client data was used.
+- Verification: `npm run lint`, `npm test` (238 tests across 11 files), `npm run build` (existing large-chunk advisory), and `git diff --check` passed.
+- All five owner-deferred decisions remain unresolved. The new migration is additive and tested only in the isolated PGlite suite; it has not been applied to the owner-supplied Supabase project.
+
 ## Vercel Preview Preparation — 13 December 2026
 
 **Status: PREVIEW BRANCH PREPARED — owner-supplied Supabase project and Vercel deployment remain unverified**
@@ -12,7 +25,7 @@
 - Documented the ordered 25-migration sequence and identified that migration `20261003121144_unique_tm_number.sql` conditionally deletes an exact matching trademark record and pending outbox rows. Do not apply migrations before project state and this condition are reviewed.
 - Documented the Preview-only variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; no service-role key, database password or other privileged credential is required by the browser app.
 - Added Vercel deployment, Supabase setup, environment-variable, and deployment-status guides under `docs/handover/`.
-- No Vercel project or Supabase credentials/CLI are available from this environment; no migration has been applied, database connection verified, Preview URL obtained, or live browser flow tested.
+- No Vercel project or Supabase credentials/CLI are available from this environment; no migration has been applied, database connection verified, or Preview URL obtained.
 - Local verification after these documentation updates: `npm run lint` passed, `npm test` passed (234 tests across 10 files, including 16 database migration tests), `npm run build` passed with the existing large-chunk advisory, and `git diff --check` passed. No hosted database verification was performed.
 - The five owner-deferred decisions remain unresolved known limitations and are not changed by this preparation.
 

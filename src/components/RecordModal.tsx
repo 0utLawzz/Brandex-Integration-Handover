@@ -56,6 +56,22 @@ const schema = z.object({
   city:       z.string().min(1, "City is required"),
   notes:      z.string().optional(),
   image:      z.string().optional(),
+  serialNo: z.string().optional(),
+  trademarkCategory: z.string().optional(),
+  classDescription: z.string().optional(),
+  markName: z.string().optional(),
+  applicantName: z.string().optional(),
+  fatherName: z.string().optional(),
+  cnic: z.string().optional(),
+  issueDate: z.string().optional(),
+  expiryDate: z.string().optional(),
+  tradingAs: z.string().optional(),
+  applicantAddress: z.string().optional(),
+  usageYear: z.string().optional(),
+  consultantName: z.string().optional(),
+  consultantAddress: z.string().optional(),
+  trackingId: z.string().optional(),
+  driveFolderId: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -214,6 +230,22 @@ export function RecordModal({ recordId, isNew: forceNew, onClose, onSaved }: Rec
       city:       "Islamabad",
       notes:      "",
       image:      "",
+      serialNo: "",
+      trademarkCategory: "",
+      classDescription: "",
+      markName: "",
+      applicantName: "",
+      fatherName: "",
+      cnic: "",
+      issueDate: "",
+      expiryDate: "",
+      tradingAs: "",
+      applicantAddress: "",
+      usageYear: "",
+      consultantName: "",
+      consultantAddress: "",
+      trackingId: "",
+      driveFolderId: "",
     },
   });
 
@@ -235,6 +267,22 @@ export function RecordModal({ recordId, isNew: forceNew, onClose, onSaved }: Rec
         city:       trademark.city || "Islamabad",
         notes:      trademark.notes ?? "",
         image:      trademark.imagePath ?? "",
+        serialNo: trademark.serialNo ?? "",
+        trademarkCategory: trademark.trademarkCategory ?? "",
+        classDescription: trademark.classDescription ?? "",
+        markName: trademark.markName ?? "",
+        applicantName: trademark.applicantName ?? "",
+        fatherName: trademark.fatherName ?? "",
+        cnic: trademark.cnic ?? "",
+        issueDate: trademark.issueDate ?? "",
+        expiryDate: trademark.expiryDate ?? "",
+        tradingAs: trademark.tradingAs ?? "",
+        applicantAddress: trademark.applicantAddress ?? "",
+        usageYear: trademark.usageYear ?? "",
+        consultantName: trademark.consultantName ?? "",
+        consultantAddress: trademark.consultantAddress ?? "",
+        trackingId: trademark.trackingId ?? "",
+        driveFolderId: trademark.driveFolderId ?? "",
       });
       setImagePreview(trademark.image ?? "");
     }
@@ -306,6 +354,22 @@ export function RecordModal({ recordId, isNew: forceNew, onClose, onSaved }: Rec
       city:       data.city,
       notes:      data.notes     || undefined,
       image:      data.image     || undefined,
+      serialNo: data.serialNo || undefined,
+      trademarkCategory: data.trademarkCategory || undefined,
+      classDescription: data.classDescription || undefined,
+      markName: data.markName || undefined,
+      applicantName: data.applicantName || undefined,
+      fatherName: data.fatherName || undefined,
+      cnic: data.cnic || undefined,
+      issueDate: data.issueDate || undefined,
+      expiryDate: data.expiryDate || undefined,
+      tradingAs: data.tradingAs || undefined,
+      applicantAddress: data.applicantAddress || undefined,
+      usageYear: data.usageYear || undefined,
+      consultantName: data.consultantName || undefined,
+      consultantAddress: data.consultantAddress || undefined,
+      trackingId: data.trackingId || undefined,
+      driveFolderId: data.driveFolderId || undefined,
     };
 
     if (creating) {
@@ -488,6 +552,43 @@ export function RecordModal({ recordId, isNew: forceNew, onClose, onSaved }: Rec
                   <div className="sm:col-span-2">
                     <FieldLabel>TM / CPR NUMBER</FieldLabel>
                     <FormInput placeholder="e.g. 633710" {...form.register("tmCprNo")} />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <SectionHead title="Workflow document details" />
+                <p className="mb-4 border-l-4 border-[#B0740E] bg-[#FFF0D0] p-3 text-sm text-[#6C1C1F]">
+                  These source-repository fields are optional for ordinary case tracking. Complete them before generating the Trademark Application Form (TM-1) and Agent Authorization Form (TM-48) drafts.
+                </p>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
+                  <div><FieldLabel>Serial number</FieldLabel><FormInput {...form.register("serialNo")} /></div>
+                  <div><FieldLabel>Trademark category</FieldLabel><FormInput placeholder="For example: Initial Trademark" {...form.register("trademarkCategory")} /></div>
+                  <div className="sm:col-span-2"><FieldLabel>Mark name</FieldLabel><FormInput {...form.register("markName")} /></div>
+                  <div className="sm:col-span-2"><FieldLabel>Applicant name</FieldLabel><FormInput {...form.register("applicantName")} /></div>
+                  <div><FieldLabel>Father / guardian name</FieldLabel><FormInput {...form.register("fatherName")} /></div>
+                  <div><FieldLabel>CNIC</FieldLabel><FormInput {...form.register("cnic")} /></div>
+                  <div><FieldLabel>Issue date</FieldLabel><FormInput type="date" {...form.register("issueDate")} /></div>
+                  <div><FieldLabel>Expiry date</FieldLabel><FormInput type="date" {...form.register("expiryDate")} /></div>
+                  <div><FieldLabel>Trading as</FieldLabel><FormInput {...form.register("tradingAs")} /></div>
+                  <div><FieldLabel>Year of use</FieldLabel><FormInput {...form.register("usageYear")} /></div>
+                  <div><FieldLabel>Consultant name</FieldLabel><FormInput {...form.register("consultantName")} /></div>
+                  <div><FieldLabel>Tracking identifier</FieldLabel><FormInput {...form.register("trackingId")} /></div>
+                  <div className="sm:col-span-2 md:col-span-4">
+                    <FieldLabel>Class description</FieldLabel>
+                    <textarea {...form.register("classDescription")} rows={2} className="w-full border border-stone-300 bg-white p-3 font-mono text-sm focus:outline-2 focus:outline-[#6C1C1F]" />
+                  </div>
+                  <div className="sm:col-span-2 md:col-span-4">
+                    <FieldLabel>Applicant address</FieldLabel>
+                    <textarea {...form.register("applicantAddress")} rows={2} className="w-full border border-stone-300 bg-white p-3 font-mono text-sm focus:outline-2 focus:outline-[#6C1C1F]" />
+                  </div>
+                  <div className="sm:col-span-2 md:col-span-4">
+                    <FieldLabel>Consultant address</FieldLabel>
+                    <textarea {...form.register("consultantAddress")} rows={2} className="w-full border border-stone-300 bg-white p-3 font-mono text-sm focus:outline-2 focus:outline-[#6C1C1F]" />
+                  </div>
+                  <div className="sm:col-span-2 md:col-span-4">
+                    <FieldLabel>Google Drive case folder ID</FieldLabel>
+                    <FormInput placeholder="Paste the folder ID (the service checks access before generation)" {...form.register("driveFolderId")} />
                   </div>
                 </div>
               </div>

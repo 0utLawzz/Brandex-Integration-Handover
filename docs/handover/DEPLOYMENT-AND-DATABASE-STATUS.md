@@ -13,7 +13,7 @@
 | Item | Status |
 |---|---|
 | Preview branch created locally | Complete; all existing uncommitted audit/integration changes were preserved when creating it |
-| Current update scope | Documentation-only changes on the dedicated Preview branch; main and production branches are unchanged |
+| Current update scope | Workflow client/case and Google Drive document-generation integration on the dedicated Preview branch; main and production branches are unchanged |
 | Vercel compatibility review | Complete; root Vite application, existing Vercel config, direct Supabase browser client, and SPA fallback reviewed |
 | Vercel project/account authorization | Not available in this environment; Vercel CLI is not installed and no Vercel project linkage is present |
 | Vercel Preview deployment | Not initiated from this environment; no Preview URL or successful deployment was verified. GitHub commit checks showed no statuses or Actions runs; reading the GitHub Deployments API was denied (HTTP 403), so an externally auto-triggered deployment could not be independently ruled out |
@@ -21,7 +21,7 @@
 | Owner-supplied Supabase project | `https://wkbyogrbplmdtbaklzmv.supabase.co` (reference confirmed from owner-provided URL only) |
 | Supabase CLI/project authorization | Not available; no CLI, linked config, Supabase access token, or database password present |
 | Actual database connectivity | Not verified; the URL alone is not database authentication |
-| Migrations | 25 ordered migrations are present; PGlite tests apply them in sorted filename order. None applied to the supplied hosted project; its remote migration history/schema is unknown |
+| Migrations | 26 ordered migrations are present; PGlite tests apply them in sorted filename order. The new client/document migration has not been applied to the supplied hosted project; its remote migration history/schema is unknown |
 | Seed data | No `seed.sql`; only PGlite test fixtures exist. Create synthetic UI records after project state and migrations are verified |
 | Production systems | Untouched; no production project, database, DNS, domain, credentials, data, or deployment used |
 | Deferred owner decisions | Still unresolved and tracked; known limitations, not resolved risks |

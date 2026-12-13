@@ -19,7 +19,7 @@ The current checkout has no `supabase/config.toml`, no seed SQL file, and no pro
 
 ## Migration readiness and sequence
 
-There are 25 checked-in SQL migrations under `supabase/migrations/`. They must be applied in ascending filename order only if remote migration history confirms none have already been applied and the project schema is compatible. The PGlite test reads all `.sql` files, sorts filenames, and applies them in that order. The migration suite passed 16 tests, but it emulates `auth` and `storage`; it is not a substitute for verification against this hosted project.
+There are 26 checked-in SQL migrations under `supabase/migrations/`. They must be applied in ascending filename order only if remote migration history confirms none have already been applied and the project schema is compatible. The PGlite test reads all `.sql` files, sorts filenames, and applies them in that order. The migration suite includes isolated synthetic tests, but it emulates `auth` and `storage`; it is not a substitute for verification against this hosted project.
 
 Exact migration sequence:
 
@@ -48,10 +48,13 @@ Exact migration sequence:
 23. `20261028090000_harden_consolidated_ledger_payment_gates.sql`
 24. `202612120001_brandex_integration_distinctions.sql`
 25. `202612120002_integration_operations.sql`
+26. `202612130001_workflow_clients_and_documents.sql`
 
 The earliest migration creates the `pgcrypto` extension if needed. Other migrations depend on Supabase-managed `auth.users`, `auth.uid()`, `storage.buckets`, and `storage.objects`; they create project roles, policies, triggers, RPCs, and configure the private `trademark-files` bucket. Several early migrations use non-idempotent `CREATE TABLE`/`CREATE TYPE`, so do not apply them blindly over existing schema. Do not manually create a partial schema or apply only the two latest migrations to a fresh project.
 
 There are no down migrations. The integration migrations are forward-only, and the first integration migration temporarily defines an approval-request function that the second replaces with stricter role checks. Apply and validate the full sequence as a unit only after the target project and migration baseline are verified. If a failure occurs, stop and inspect the failed migration and remote migration history; do not rerun blindly, reset the project, or modify any production database.
+
+The latest migration adds Workflow client-profile fields to the existing CMS `clients` table, document-generation fields to existing CMS cases, an explicit reasoned CMS-client-to-Ledger-account link with append-only link history, and append-only Google Drive document events and generated-document references. Identity links are never inferred from matching names or codes. The document endpoint needs no service-role key and remains disabled until its Preview-only integration variables are deliberately configured.
 
 **Data-changing migration warning:** `20261003121144_unique_tm_number.sql` conditionally deletes one trademark row and related pending spreadsheet outbox rows if an exact duplicate `TM 121212` / `X` / client `100` / case `2` / application `ZAHRA` state exists. This migration is part of the 25-file chain and is not safe to apply blindly to a project with existing data. The owner-supplied project has not been inspected. Do not apply migrations until this exact condition and the project's migration history/schema have been reviewed; if the cleanup could match valuable data, stop and obtain owner approval for a non-destructive migration strategy.
 
@@ -127,7 +130,7 @@ No frontend call to these functions was found in `src/`. They are not Vercel fun
 
 ## Known limitations
 
-- Migration tests emulate Supabase Auth and Storage and have not yet been run against the owner-supplied hosted project.
+- Migration tests emulate Supabase Auth and Storage and have not been run against the owner-supplied hosted project.
 - No local Supabase CLI config or seed script is checked in.
 - No Supabase CLI, project access token, database password, or linked project authorization was available in the execution environment; actual project state and connectivity remain unverified.
 - Supabase auth invite, RLS role checks, Storage upload/download, and a complete browser journey remain to be verified on the supplied hosted project.

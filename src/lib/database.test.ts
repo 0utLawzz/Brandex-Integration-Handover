@@ -306,6 +306,70 @@ it('converts legacy Editor profiles to Viewer and prevents active Editor assignm
   } finally { await db.exec(`set request.uid='00000000-0000-4000-8000-000000000001'`); }
 });
 
+it('preserves separate client identities and appends document generation history', async () => {
+  await db.query(`insert into clients(code,name,client_prefix) values('DOC-TEST','Synthetic Client','A')`);
+  const { rows: ledgerRows } = await db.query<{ id: string }>(`
+    insert into ledger_clients(client_code,client_name)
+    values('DOC-LEDGER-TEST','Synthetic Ledger Account')
+    returning id
+  `);
+  const { rows: linkRows } = await db.query<{ link_ledger_client_to_client: string }>(
+    `select link_ledger_client_to_client('DOC-TEST',$1::uuid,'Verified synthetic test identity') as link_ledger_client_to_client`,
+    [ledgerRows[0].id]
+  );
+  expect((await db.query(`select cms_client_code,ledger_client_id from ledger_client_identity_links where id=$1::uuid`, [linkRows[0].link_ledger_client_to_client])).rows).toHaveLength(1);
+  expect((await db.query(`select action,reason from ledger_client_identity_link_audit where link_id=$1::uuid`, [linkRows[0].link_ledger_client_to_client])).rows).toEqual([
+    { action: 'linked', reason: 'Verified synthetic test identity' },
+  ]);
+  await expect(db.query(`
+    insert into ledger_client_identity_links(cms_client_code,ledger_client_id,reason,linked_by)
+    values('DOC-TEST',$1::uuid,'Direct write must be blocked','00000000-0000-4000-8000-000000000001')
+  `, [ledgerRows[0].id])).rejects.toThrow('row-level security');
+  await db.exec(`set request.uid='00000000-0000-4000-8000-000000000002'`);
+  await expect(db.query(
+    `select link_ledger_client_to_client('DOC-TEST',$1::uuid,'Viewer access must be blocked')`,
+    [ledgerRows[0].id]
+  )).rejects.toThrow('Only an administrator');
+  await db.exec(`set request.uid='00000000-0000-4000-8000-000000000001'`);
+  await db.exec(`reset role`);
+  await expect(db.exec(`update ledger_client_identity_link_audit set reason='changed' where link_id='${linkRows[0].link_ledger_client_to_client}'`))
+    .rejects.toThrow('append-only');
+  await db.exec(`set role authenticated`);
+  await expect(db.query(
+    `select link_ledger_client_to_client('DOC-TEST',$1::uuid,'Attempt duplicate identity')`,
+    [ledgerRows[0].id]
+  )).rejects.toThrow();
+  await db.query(
+    `select unlink_ledger_client_from_client($1::uuid,'Correcting synthetic test link')`,
+    [linkRows[0].link_ledger_client_to_client]
+  );
+  expect((await db.query(`select unlink_reason from ledger_client_identity_links where id=$1::uuid`, [linkRows[0].link_ledger_client_to_client])).rows).toEqual([
+    { unlink_reason: 'Correcting synthetic test link' },
+  ]);
+  expect((await db.query(`select action from ledger_client_identity_link_audit where link_id=$1::uuid order by id`, [linkRows[0].link_ledger_client_to_client])).rows).toEqual([
+    { action: 'linked' }, { action: 'unlinked' },
+  ]);
+  await db.query(
+    `select link_ledger_client_to_client('DOC-TEST',$1::uuid,'Corrected synthetic test link')`,
+    [ledgerRows[0].id]
+  );
+
+  await newCase('document-audit-case');
+  await db.query(`
+    insert into workflow_document_events(request_id,trademark_id,event_type,summary,actor_id)
+    values('50000000-0000-4000-8000-000000000001','document-audit-case','started','Synthetic generation started','00000000-0000-4000-8000-000000000001')
+  `);
+  await db.query(`
+    insert into workflow_generated_documents(request_id,trademark_id,document_type,document_name,drive_file_id,drive_url,created_by)
+    values('50000000-0000-4000-8000-000000000001','document-audit-case','TM-1','Synthetic draft','document_ID-1234567','https://docs.google.com/document/d/document_ID-1234567/edit','00000000-0000-4000-8000-000000000001')
+  `);
+  expect((await db.query(`select document_type from workflow_generated_documents where trademark_id='document-audit-case'`)).rows).toEqual([{ document_type: 'TM-1' }]);
+  await db.exec(`reset role`);
+  await expect(db.exec(`delete from workflow_generated_documents where trademark_id='document-audit-case'`))
+    .rejects.toThrow('append-only');
+  await db.exec(`set role authenticated`);
+});
+
 describe('PR #10 Consolidated Ledger Payment Gates & Receipts Scenarios', () => {
   it('Scenario 1: No approved link: record_client_receipt raises error and inserts no entry', async () => {
     await newCase('no-link-case', '44444');

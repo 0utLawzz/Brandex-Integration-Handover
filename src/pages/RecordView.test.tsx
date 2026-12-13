@@ -20,6 +20,7 @@ vi.mock("@/components/CaseEventsSection", () => ({ CaseEventsSection: () => null
 vi.mock("@/components/CaseLegalEventsSection", () => ({ CaseLegalEventsSection: () => null }));
 vi.mock("@/components/RecordModal", () => ({ RecordModal: () => null }));
 vi.mock("@/components/StageDocumentsSection", () => ({ StageDocumentsSection: () => null }));
+vi.mock("@/components/WorkflowDocumentsPanel", () => ({ WorkflowDocumentsPanel: () => null }));
 vi.mock("@/components/CaseWorkflowSection", () => ({
   CaseWorkflowSection: () => null, StagePaymentsSection: () => null, WorkflowHistorySection: () => null,
 }));

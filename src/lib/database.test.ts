@@ -104,7 +104,7 @@ it('enforces the complete direct-SQL flow, agent payable and 25-day timer', asyn
   await db.exec(`update trademarks set status='STAGE 3',sub_status='Published' where id='flow';
     update trademarks set sub_status='D-Note Received' where id='flow';
     update trademarks set sub_status='D-Note Submitted' where id='flow';`);
-  expect((await db.query(`select certificate_due_date-demand_note_submitted_date as days from trademarks where id='flow'`)).rows).toEqual([{days:25}]);
+  expect((await db.query(`select certificate_due_date,opposition_deadline from trademarks where id='flow'`)).rows).toEqual([{certificate_due_date:null,opposition_deadline:null}]);
 
   // Attempting STAGE 4 without S3 clearance in Ledger is rejected
   await expect(db.exec(`update trademarks set status='STAGE 4',sub_status='CER Acknowledge' where id='flow'`)).rejects.toThrow('Stage 3 payment must be cleared in the Ledger');
@@ -129,7 +129,7 @@ it('requires and preserves STOPPED reason and rejects uploads/reactivation', asy
   expect((await db.query(`select can_upload_case_object('stopped/STAGE_1/file.pdf') as allowed`)).rows).toEqual([{allowed:false}]);
 });
 
-it('supports independent oppositions, calendar-month extension and timely TM56', async () => {
+it('keeps opposition records independent and does not invent a legal deadline', async () => {
   await newCase('oppo', '33333');
   const { clientId, caseId } = await linkLedgerCase('oppo', '33333');
   await addLedgerCharge(clientId, caseId, 'S1', 1000);
@@ -142,11 +142,147 @@ it('supports independent oppositions, calendar-month extension and timely TM56',
     update trademarks set sub_status='Hearing' where id='oppo';
     update trademarks set status='STAGE 3',sub_status='Published' where id='oppo';
     insert into opposition_events(trademark_id,received_date,description) values('oppo','2026-01-31','First'),('oppo','2026-02-02','Second');`);
-  expect((await db.query(`select response_due_date::text from opposition_events where description='First'`)).rows).toEqual([{response_due_date:'2026-02-28'}]);
+  expect((await db.query(`select response_due_date::text from opposition_events where description='First'`)).rows).toEqual([{response_due_date:null}]);
   await db.exec(`update opposition_events set extension_used=true where description='First'`);
-  expect((await db.query(`select response_due_date::text from opposition_events where description='First'`)).rows).toEqual([{response_due_date:'2026-03-28'}]);
-  await expect(db.exec(`update opposition_events set tm56_submitted_date='2026-03-29' where description='First'`)).rejects.toThrow('deadline');
+  expect((await db.query(`select response_due_date::text from opposition_events where description='First'`)).rows).toEqual([{response_due_date:null}]);
   await db.exec(`update opposition_events set tm56_submitted_date='2026-03-28' where description='First'`);
+});
+
+it('requires exact case identity before an approval can be decided', async () => {
+  await newCase('approval-case', '94444');
+  await db.exec(`insert into trademarks(id,type,client_code,case_number,application_name,city,sub_status,tm_cpr_number)
+    values('approval-other','X','OTHER','CASE','Other','Test','Filing','94555')
+    on conflict(id) do nothing`);
+
+  const created = await db.query(
+    `select create_approval_request(
+      'Review this request','stage_work_completion','Owner instruction','owner_instruction',
+      'approval-case','TEST','94444','{"stage":"Stage 1"}'::jsonb,gen_random_uuid()) as id`
+  );
+  const requestId = created.rows[0].id as string;
+  await expect(db.query(
+    `select decide_approval_request($1,'Approved','Confirmed','WRONG-CODE','94444',null)`,
+    [requestId]
+  )).rejects.toThrow('confirmation');
+
+  const pending = await db.query(
+    `select status::text from approval_requests where id=$1`,
+    [requestId]
+  );
+  expect(pending.rows).toEqual([{ status: 'Pending' }]);
+});
+
+it('records a stage-work completion and its capped agreed charge exactly once', async () => {
+  await newCase('work-completion', '96444');
+  const { clientId, caseId } = await linkLedgerCase('work-completion', '96444');
+  await db.query(
+    `insert into ledger_client_stage_rates(client_id,stage,amount) values($1,'S1',750)`,
+    [clientId]
+  );
+  const requestId = crypto.randomUUID();
+  const first = await db.query(
+    `select complete_stage_work('work-completion','Stage 1',$1,'Work performed') as result`,
+    [requestId]
+  );
+  const repeated = await db.query(
+    `select complete_stage_work('work-completion','Stage 1',$1,'Work performed') as result`,
+    [requestId]
+  );
+  expect(repeated.rows[0].result).toEqual(first.rows[0].result);
+  expect((await db.query(`select count(*)::int as n from ledger_entries where case_id=$1 and entry_type='charge'`, [caseId])).rows).toEqual([{ n: 1 }]);
+  await expect(db.query(
+    `select complete_stage_work('work-completion','Stage 1',$1,'Duplicate work')`,
+    [crypto.randomUUID()]
+  )).rejects.toThrow('stage_work_one_completion_per_case_stage');
+});
+
+it('blocks work charges for terminal cases and holds progression on reliable opposition information', async () => {
+  await newCase('held-case', '97444');
+  const evidence = await db.query(
+    `insert into case_evidence(trademark_id,evidence_kind,source,source_reference,office_received_at)
+     values('held-case','opposition_information','Registry call','call-1',now()) returning id`
+  );
+  const evidenceId = evidence.rows[0].id as string;
+  await db.query(
+    `select record_case_evidence_assessment($1,'reliable_information','Cross-checked with registry')`,
+    [evidenceId]
+  );
+  expect((await db.query(`select count(*)::int as n from opposition_workflow_holds where trademark_id='held-case' and released_at is null`)).rows).toEqual([{ n: 1 }]);
+  await expect(db.exec(`update trademarks set sub_status='Examination' where id='held-case'`)).rejects.toThrow('active opposition hold');
+  await expect(db.query(
+    `select complete_stage_work('held-case','Stage 1',$1,'Work performed')`,
+    [crypto.randomUUID()]
+  )).rejects.toThrow('approved Ledger case link');
+});
+
+it('requires verified official service evidence before assessing a legal deadline', async () => {
+  await newCase('service-case', '98444');
+  const oppositionEvidence = await db.query(
+    `insert into case_evidence(trademark_id,evidence_kind,office_received_at)
+     values('service-case','opposition_information',now()) returning id`
+  );
+  const oppositionEvidenceId = oppositionEvidence.rows[0].id as string;
+  await db.query(`select record_case_evidence_assessment($1,'reliable_information','Verified report')`, [oppositionEvidenceId]);
+  const opposition = (await db.query(
+    `select id from opposition_matters where source_evidence_id=$1`,
+    [oppositionEvidenceId]
+  )).rows[0].id as string;
+  const officialEvidence = await db.query(
+    `insert into case_evidence(trademark_id,evidence_kind,office_received_at)
+     values('service-case','official_copy',now()) returning id`
+  );
+  const officialEvidenceId = officialEvidence.rows[0].id as string;
+  await db.query(`select record_case_evidence_assessment($1,'official_source_verified','Official copy matched')`, [officialEvidenceId]);
+  await db.query(
+    `insert into case_document_events(trademark_id,evidence_id,opposition_id,document_type,event_type,event_at,recipient_party,delivery_method,verifier)
+     values('service-case',$1,$2,'Opposition notice','legally_served','2026-12-10','Applicant','Personal delivery','Staff reviewer')`,
+    [officialEvidenceId, opposition]
+  );
+  const serviceEventId = (await db.query(`select id from case_document_events where trademark_id='service-case' and event_type='legally_served'`)).rows[0].id;
+  await expect(db.query(
+    `insert into opposition_deadline_assessments(opposition_id,service_event_id,deadline_type,assessment_state,assessed_by)
+     values($1,$2,'Response','verified',auth.uid())`,
+    [opposition, serviceEventId]
+  )).rejects.toThrow('due date and legal source');
+  await db.query(
+    `insert into opposition_deadline_assessments(opposition_id,service_event_id,deadline_type,due_date,assessment_state,legal_basis_source,assessed_by)
+     values($1,$2,'Response','2027-01-15','verified','Owner-verified legal source',auth.uid())`,
+    [opposition, serviceEventId]
+  );
+  expect((await db.query(`select assessment_state,due_date::text from opposition_deadline_assessments where opposition_id=$1`, [opposition])).rows).toEqual([
+    { assessment_state: 'verified', due_date: '2027-01-15' },
+  ]);
+});
+
+it('executes an approved stage-work action separately and records same-person exception', async () => {
+  await newCase('approval-work', '99444');
+  const { clientId, caseId } = await linkLedgerCase('approval-work', '99444');
+  await db.query(`insert into ledger_client_stage_rates(client_id,stage,amount) values($1,'S1',900)
+    on conflict(client_id,stage) do update set amount=excluded.amount`, [clientId]);
+  const requestId = (await db.query(
+    `select create_approval_request('Owner approved work','stage_work_completion','Record actual work','owner_instruction',
+      'approval-work','TEST','99444','{"stage":"Stage 1"}'::jsonb,gen_random_uuid()) as id`
+  )).rows[0].id as string;
+  await db.query(
+    `select decide_approval_request($1,'Approved','Confirmed','TEST','99444',null)`,
+    [requestId]
+  );
+  await expect(db.query(
+    `select execute_approved_stage_work($1,$2,'Work performed',null)`,
+    [requestId, crypto.randomUUID()]
+  )).rejects.toThrow('exception reason');
+  const workRequestId = crypto.randomUUID();
+  const executed = await db.query(
+    `select execute_approved_stage_work($1,$2,'Work performed','Owner also executed') as result`,
+    [requestId, workRequestId]
+  );
+  const repeated = await db.query(
+    `select execute_approved_stage_work($1,$2,'Work performed','Owner also executed') as result`,
+    [requestId, workRequestId]
+  );
+  expect(repeated.rows[0].result).toEqual(executed.rows[0].result);
+  expect((await db.query(`select count(*)::int as n from ledger_entries where case_id=$1 and entry_type='charge'`, [caseId])).rows).toEqual([{ n: 1 }]);
+  expect((await db.query(`select count(*)::int as n from approval_execution_events where request_id=$1 and result='Executed'`, [requestId])).rows).toEqual([{ n: 1 }]);
 });
 
 it('converts legacy Editor profiles to Viewer and prevents active Editor assignments', async () => {

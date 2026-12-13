@@ -16,6 +16,7 @@ const AssignedPage = lazy(() => import("./pages/AssignedPage").then((module) => 
 const AgentsPage = lazy(() => import("./pages/AgentsPage").then((module) => ({ default: module.AgentsPage })));
 const PublicationPipelinePage = lazy(() => import("./pages/PublicationPipelinePage").then((module) => ({ default: module.PublicationPipelinePage })));
 const PaymentsPage = lazy(() => import("./pages/PaymentsPage").then((module) => ({ default: module.PaymentsPage })));
+const ApprovalPage = lazy(() => import("./pages/ApprovalPage").then((module) => ({ default: module.ApprovalPage })));
 const NotFound = lazy(() => import("@/pages/not-found"));
 
 const queryClient = new QueryClient({
@@ -38,6 +39,7 @@ function Router() {
         <Route path="/agents"        component={AgentsPage} />
         <Route path="/publication"   component={PublicationPipelinePage} />
         <Route path="/payments"      component={PaymentsPage} />
+        <Route path="/approvals"   component={ApprovalPage} />
         <Route path="/record/:id"    component={RecordView} />
         <Route path="/logs"          component={LogsPage} />
         <Route                       component={NotFound} />

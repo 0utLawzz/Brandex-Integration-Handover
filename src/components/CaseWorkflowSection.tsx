@@ -22,6 +22,7 @@ import { normalizeTmDigits, refreshLedgerPaymentsForCase } from "@/lib/ledgerPay
 import { formatDateShort } from "@/lib/utils";
 import { RecordReceiptModal } from "@/components/RecordReceiptModal";
 import { ReceiptPrintModal } from "@/components/ReceiptPrintModal";
+import { supabase } from "@/lib/supabase";
 
 const STAGE_ORDER = ["STAGE 1", "STAGE 2", "STAGE 3", "STAGE 4"] as const;
 
@@ -58,6 +59,10 @@ export function CaseWorkflowSection({ record, canEdit }: CaseWorkflowSectionProp
   const [selectedCity, setSelectedCity] = useState<string>(record.city || "Islamabad");
   const [agentRate, setAgentRate] = useState(String(record.agentRate ?? ""));
   const [agentError, setAgentError] = useState<string | null>(null);
+  const [workReason, setWorkReason] = useState("");
+  const [workError, setWorkError] = useState("");
+  const [workResult, setWorkResult] = useState("");
+  const [completionRequestId, setCompletionRequestId] = useState<string | null>(null);
 
   // Always derive workflow payment gates from the authoritative Ledger, not cached trademark flags.
   const { data: liveStagePayments = {}, isLoading: isLedgerPaymentLoading, isError: isLedgerPaymentError } = useQuery({
@@ -93,6 +98,33 @@ export function CaseWorkflowSection({ record, canEdit }: CaseWorkflowSectionProp
     onError: (err: Error) => {
       setStatusError(err.message || "Failed to update workflow status.");
     },
+  });
+
+  const workCompletionMutation = useMutation({
+    mutationFn: async (requestId: string) => {
+      const { data, error } = await supabase.rpc("complete_stage_work", {
+        p_trademark_id: record.id,
+        p_stage: formatWorkflowLabel(record.stage),
+        p_request_id: requestId,
+        p_reason: workReason.trim(),
+        p_notes: null,
+      });
+      if (error) throw new Error(error.message);
+      return data as { amount: number; ledger_entry_id: string | null };
+    },
+    onSuccess: (result) => {
+      setWorkError("");
+      setWorkResult(
+        Number(result.amount) > 0
+          ? `Work completion recorded. Agreed stage charge: ${Number(result.amount).toLocaleString()}.`
+          : "Work completion recorded. No charge was created because the agreed stage fee is zero or unset.",
+      );
+      setWorkReason("");
+      setCompletionRequestId(null);
+      void queryClient.invalidateQueries({ queryKey: ["workflow-ledger-payment-status"] });
+      void queryClient.invalidateQueries({ queryKey: ["trademark", record.id] });
+    },
+    onError: (error) => setWorkError(error instanceof Error ? error.message : "Could not record completed work."),
   });
 
   // Agent Assignment mutation
@@ -292,6 +324,47 @@ export function CaseWorkflowSection({ record, canEdit }: CaseWorkflowSectionProp
                     {formatWorkflowLabel(record.subStage) || "—"}
                   </span>
                 </div>
+                {canEdit && !isStopped && (
+                  <form
+                    className="border-2 border-[#0C0C0C] bg-[#FAF6EE] p-3 print:hidden"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (!workReason.trim()) {
+                        setWorkError("A reason confirming work performed is required.");
+                        return;
+                      }
+                      const requestId = completionRequestId ?? crypto.randomUUID();
+                      setCompletionRequestId(requestId);
+                      setWorkResult("");
+                      workCompletionMutation.mutate(requestId);
+                    }}
+                  >
+                    <div className="mb-2 font-mono text-sm font-bold uppercase">Record Stage Work Completion</div>
+                    <p className="mb-3 text-xs text-[#6d6658]">
+                      Records work actually performed for {formatWorkflowLabel(record.stage)}. It does not advance the legal workflow.
+                      A charge is created only from the agreed fee for this case and stage.
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        required
+                        aria-label="Reason work was performed"
+                        value={workReason}
+                        onChange={(event) => setWorkReason(event.target.value)}
+                        placeholder="Reason work was performed"
+                        className="min-w-0 flex-1 border-2 border-[#0C0C0C] bg-white px-3 py-2 text-sm"
+                      />
+                      <button
+                        type="submit"
+                        disabled={workCompletionMutation.isPending || !workReason.trim()}
+                        className="border-2 border-[#0C0C0C] bg-[#0A6B52] px-4 py-2 font-mono text-xs font-bold uppercase text-white disabled:opacity-50"
+                      >
+                        {workCompletionMutation.isPending ? "Recording…" : "Record Work Completed"}
+                      </button>
+                    </div>
+                    {workError && <p role="alert" className="mt-2 text-sm text-red-700">{workError}</p>}
+                    {workResult && <p role="status" className="mt-2 text-sm font-semibold text-[#0A6B52]">{workResult}</p>}
+                  </form>
+                )}
               </div>
             </div>
           </div>

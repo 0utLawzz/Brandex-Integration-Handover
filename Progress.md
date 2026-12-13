@@ -1,6 +1,25 @@
 # Brandex Database CMS Progress
 
-**Last updated: 28 October 2026 — Documentation Authority Cleanup**
+## Module Integration — 12 December 2026
+
+**Status: INTEGRATION IMPLEMENTED — isolated development branch; owner review remains**
+
+- Development branch: `integration/shared-modules-development`.
+- Existing production repositories, databases, deployments and historical data remain unchanged.
+- Existing three-module foundation: Data-Sheet, Publication/Workflow, and Ledger surfaces are present and preserved.
+- Added a forward-only disposable migration for case evidence, evidence verification, document receipt/dispatch/service events, publication assessments, opposition matters/holds/deadline assessments, extension history, and payment-readiness decisions.
+- Removed the hardcoded opposition-response deadline behavior for new integration tests: report/filing dates and internal counter values do not create statutory deadlines.
+- Added staff-facing terminology mappings for stages and known Certificate/Demand Note sub-stages.
+- Added the Brandex Workflow design-system reference in `docs/BRANDEX_DESIGN_SYSTEM.md`; no visual redesign was applied.
+- Blocked until owner clarification: TM-56/TM-57 meaning, verified legal periods and service proof, role mapping, and statutory extension form.
+- Added the Boss Approval Panel route with case-identity confirmation, request decisions, same-user exception reason, and separately approved stage-work execution.
+- Added case evidence, legal-service and deadline assessment, opposition hold, payment-readiness and stage-work UI flows with server-side authorization and validation.
+- Stage-work completion records a charge only from the linked client's agreed rate; it does not advance legal workflow.
+- Added lifecycle/archive guards, active-opposition progression holds, configurable deadline rules, approval audit events, and disposable PGlite coverage in forward-only migrations.
+- Validation after integration changes: 234 tests passing, TypeScript check passing, production build passing; Vite reports an existing large-chunk advisory.
+- Remaining owner review: statutory/legal periods and source references, extension form, legal terms and abbreviations, and role mapping beyond the current Admin permission.
+
+**Last updated: 12 December 2026 — Brandex Module Integration**
 
 > **Documentation authority notice:** AI contributors must start at [AGENTS.md](AGENTS.md) and follow [Documentation Authority](docs/DOCUMENTATION_AUTHORITY.md). Owner-confirmed financial behavior is in [Ledger Requirements](docs/LEDGER_REQUIREMENTS.md); case workflow requirements are in [Workflow Business Rules](docs/WORKFLOW_BUSINESS_RULES.md). This cleanup changes documentation and AI routing only. It does not implement the client-wide ledger requirements or verify live production ledger behavior. Older status snapshots below remain historical unless their evidence is rechecked.
 

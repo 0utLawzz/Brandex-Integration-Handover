@@ -1,4 +1,5 @@
 import { CaseEventsSection } from "@/components/CaseEventsSection";
+import { CaseLegalEventsSection } from "@/components/CaseLegalEventsSection";
 import { getRecord, getWorkflowHistory, formatWorkflowLabel, getStaffRole } from "@/lib/api";
 import type { TrademarkRecord, TmMatches } from "@/lib/api";
 import { AppShell } from "@/components/layout/AppShell";
@@ -363,6 +364,7 @@ export function RecordView() {
 
             {/* 4. Case Documents */}
             <CaseEventsSection record={record} canEdit={canEdit} />
+            <CaseLegalEventsSection record={record} canEdit={canEdit} />
             <StageDocumentsSection
               trademarkId={record.id}
               currentStage={record.stage}

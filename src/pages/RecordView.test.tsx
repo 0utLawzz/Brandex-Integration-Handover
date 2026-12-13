@@ -17,6 +17,7 @@ vi.mock("wouter", () => ({ useParams: () => ({ id: "case-1" }), useLocation: () 
 vi.mock("@/hooks/useBranding", () => ({ useBranding: () => ({ branding: {} }) }));
 vi.mock("@/components/layout/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
 vi.mock("@/components/CaseEventsSection", () => ({ CaseEventsSection: () => null }));
+vi.mock("@/components/CaseLegalEventsSection", () => ({ CaseLegalEventsSection: () => null }));
 vi.mock("@/components/RecordModal", () => ({ RecordModal: () => null }));
 vi.mock("@/components/StageDocumentsSection", () => ({ StageDocumentsSection: () => null }));
 vi.mock("@/components/CaseWorkflowSection", () => ({

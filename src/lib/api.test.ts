@@ -786,15 +786,15 @@ describe("Batch 10: Workflow Terminology Expansion", () => {
     expect(formatWorkflowLabel("OPPO: Withdrawn")).toBe("Opposition: Withdrawn");
   });
 
-  it("formatWorkflowLabel — leaves unmapped or already expanded terminology unchanged", () => {
+  it("formatWorkflowLabel — expands mapped Certificate labels and leaves other terminology unchanged", () => {
     expect(formatWorkflowLabel("Filing")).toBe("Filing");
     expect(formatWorkflowLabel("Assigned")).toBe("Assigned");
     expect(formatWorkflowLabel("Accepted")).toBe("Accepted");
     expect(formatWorkflowLabel("Hearing")).toBe("Hearing");
     expect(formatWorkflowLabel("Published")).toBe("Published");
-    expect(formatWorkflowLabel("CER Dispatch")).toBe("CER Dispatch");
-    expect(formatWorkflowLabel("CER Received")).toBe("CER Received");
-    expect(formatWorkflowLabel("CER Acknowledge")).toBe("CER Acknowledge");
+    expect(formatWorkflowLabel("CER Dispatch")).toBe("Certificate Dispatched");
+    expect(formatWorkflowLabel("CER Received")).toBe("Certificate Received");
+    expect(formatWorkflowLabel("CER Acknowledge")).toBe("Certificate Acknowledgement");
     expect(formatWorkflowLabel("Demand Note Submitted")).toBe("Demand Note Submitted");
   });
 

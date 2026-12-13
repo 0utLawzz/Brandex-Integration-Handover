@@ -242,8 +242,16 @@ export const STATUS_WORKFLOW: Record<string, string[]> = {
  * to complete user-facing terminology.
  */
 export const WORKFLOW_DISPLAY_LABELS: Record<string, string> = {
+  "STAGE 1": "Stage 1 - Filing and Acknowledgement",
+  "STAGE 2": "Stage 2 - Assignment and Outcome",
+  "STAGE 3": "Stage 3 - Publication and Demand Note",
+  "STAGE 4": "Stage 4 - Certificate Processing",
+  "STOPPED": "Stopped - Legal Work Stopped",
   "D-Note Submitted": "Demand Note Submitted",
   "D-Note Received": "Demand Note Received",
+  "CER Acknowledge": "Certificate Acknowledgement",
+  "CER Received": "Certificate Received",
+  "CER Dispatch": "Certificate Dispatched",
   "OPPO: Filed": "Opposition: Filed",
   "OPPO: Received": "Opposition: Received",
   "OPPO: Withdrawn": "Opposition: Withdrawn",

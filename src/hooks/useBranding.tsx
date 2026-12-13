@@ -9,6 +9,7 @@ import {
   resetBrandingConfig,
   applyFavicon,
 } from "@/lib/branding";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 interface BrandingContextType {
   branding: BrandingConfig;
@@ -34,6 +35,7 @@ export function BrandingProvider({ children }: { children: React.ReactNode }) {
   const { data: branding = DEFAULT_BRANDING, isLoading } = useQuery<BrandingConfig>({
     queryKey: ["branding-config"],
     queryFn: getBrandingConfig,
+    enabled: isSupabaseConfigured,
     staleTime: 5 * 60_000,
     refetchInterval: 30 * 60_000,
   });

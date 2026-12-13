@@ -15,7 +15,7 @@
 - **Repository:** [`0utLawzz/Brandex-Integration-Handover`](https://github.com/0utLawzz/Brandex-Integration-Handover) (private).
 - **Working branch:** `integration/shared-modules-development`.
 - **Verified handover commit:** `e81f1e78de606e6d418b8d57d31c2795338ed91b`.
-- **Preview branch:** `preview/vercel-testing` (prepared locally; push status is recorded in `docs/handover/DEPLOYMENT-AND-DATABASE-STATUS.md`).
+- **Preview branch:** [`preview/vercel-testing`](https://github.com/0utLawzz/Brandex-Integration-Handover/tree/preview/vercel-testing), pushed and verified; current deployment status is recorded in `docs/handover/DEPLOYMENT-AND-DATABASE-STATUS.md`.
 - This repository is the continuation workspace, not a production deployment.
 - The resumed audit is limited to migrations, permissions and approvals, design consistency, integrated workflows, and documentation. No code or authorization changes are being made.
 

@@ -1,0 +1,124 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Brandex | Unified Case Preview</title>
+<style>
+:root{font:16px system-ui;color:#221b18;background:#f6f0e7}body{max-width:1000px;margin:auto;padding:20px}header{border:2px solid #221b18;background:#fff9f0;padding:22px;box-shadow:5px 5px #221b18}h1{font-size:clamp(1.5rem,4vw,2.6rem);margin:6px 0}h2{margin:0 0 12px;font-size:1.1rem}header small{color:#7b2929;font-weight:750}nav{margin:22px 0;display:flex;gap:10px;flex-wrap:wrap}button{font:inherit;padding:8px 14px;border:1px solid #221b18;background:#fff;color:#221b18;cursor:pointer}button[aria-pressed=true]{background:#7b2929;color:white}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}section{background:white;padding:16px;border:1px solid #c5b9a8}.data{display:grid;gap:8px;margin:0}.data div{border-bottom:1px solid #ddd3c7;padding-bottom:7px}dt{font-size:.8rem;color:#635045}dd{margin:2px 0 0;font-weight:650}.tag{font-size:.85rem;color:#174c40}.warning{border-left:4px solid #7b2929;padding:8px;background:white}.foot{color:#604c40;margin-top:15px;font-size:.88rem}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+</style><header><small>BRANDEX • ISOLATED TEST DATA</small><h1>One case, three sources</h1><p>CMS owns case progress. Workflow owns document generation. Ledger owns payments.</p></header><nav id="cases" aria-label="Example cases"></nav><div id="summary" class="grid" aria-live="polite"></div><p id="warnings" class="warning" hidden></p><p class="foot">Synthetic staff-only scenario. No live credentials, data reads or writes, file uploads, fee payments or filing actions. Prepared documents are not filed.</p><script>
+                                                                              
+                                                                              
+                                               
+                                                                                       
+                                                                    
+ 
+                                                                                                                              
+                                                                                                         
+                                                                                                             
+                                                                                                                           
+                                                                                                                                
+                                                                                                                                                   
+                             
+                                                                                             
+                                                                            
+ 
+function numericPart(v       ,part       ) {
+  if (!/^\d+$/.test(v)) throw new Error('Invalid '+part);
+  const normalized = v.replace(/^0+(?=\d)/, '');
+  return normalized.padStart(3,'0');
+}
+function caseKey(x             ) {
+  const series=x.series.trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9]{0,7}$/.test(series)) throw new Error('Invalid series');
+  return [series,numericPart(x.code,'client code'),numericPart(x.caseNo,'case number')].join('-');
+}
+function exact   (items    , matches               , error       )   {
+  const hits=items.filter(matches);
+  if(hits.length!==1) throw new Error(error);
+  return hits[0];
+}
+function normalizedTm(s            ) {
+  return s?.replace(/\D/g,'')||null;
+}
+function money(n       ) {
+  if (!Number.isSafeInteger(n)||n<0) throw new Error('Invalid money in source projection');
+  return n;
+}
+function buildUnifiedCase(input           , identity             ) {
+  const ref=caseKey(identity);
+  const link=exact(input.links,x=>caseKey(x.identity)===ref,'Case mapping missing or ambiguous');
+  const cms=exact(input.cms,x=>x.id===link.cmsId,'CMS mapping unresolved');
+  const workflow=exact(input.workflow,x=>x.id===link.workflowId,'Workflow mapping unresolved');
+  const ledger=exact(input.ledgerCases,x=>x.id===link.ledgerCaseId,'Ledger mapping unresolved');
+  if (new Set([caseKey(cms),caseKey(workflow),caseKey(ledger),ref]).size!==1 || ledger.clientId!==link.ledgerClientId ||
+      cms.client.series.trim().toUpperCase()!==cms.series.trim().toUpperCase() || numericPart(cms.client.code,'client code')!==numericPart(cms.code,'client code')) {
+    throw new Error('Source identity mismatch; review required');
+  }
+  if(new Set([cms.trademarkNo,workflow.trademarkNo,ledger.trademarkNo].map(normalizedTm).filter(Boolean)).size>1) {
+    throw new Error('Official number mismatch; review required');
+  }
+  if(Number(cms.classNo)!==Number(workflow.classNo)) throw new Error('Class mismatch; review required');
+  const charges=input.charges.filter(x=>x.caseId===ledger.id&&!x.voided);
+  const allocated=new Set        (); const unresolved=new Set        ();
+  const payments=charges.map(charge=>{
+    const seen=new Set        ();
+    const receipts=input.receipts.filter(r=>{
+      if(r.voided||r.chargeId!==charge.id) return false;
+      if(r.caseId!==null&&r.caseId!==ledger.id){unresolved.add(r.id);return false;}
+      if(seen.has(r.id)){unresolved.add(r.id);return false;}
+      seen.add(r.id); return true;
+    });
+    // A repeated receipt ID is ambiguous; exclude that ID rather than silently double-counting it.
+    const unique=receipts.filter(r=>!unresolved.has(r.id));
+    unique.forEach(r=>allocated.add(r.id));
+    const received=unique.reduce((sum,r)=>money(sum+money(r.amountPaisa)),0);
+    return {chargeId:charge.id,stage:charge.stage,charged:money(charge.amountPaisa),received,balance:charge.amountPaisa-received,receiptIds:unique.map(r=>r.id)};
+  });
+  for(const r of input.receipts) if(!r.voided&&r.caseId===ledger.id&&!allocated.has(r.id)) unresolved.add(r.id);
+  const docs=input.documents.filter(d=>d.workflowCaseId===workflow.id);
+  const officialNumber=normalizedTm(cms.trademarkNo);
+  const issues         =[];
+  if(cms.applicant.trim().toUpperCase()!==workflow.applicant.trim().toUpperCase()) issues.push('Applicant mismatch; compare saved sources');
+  if(cms.trademarkNo===null && [workflow.trademarkNo,ledger.trademarkNo].some(Boolean)) issues.push('Official number exists outside CMS; verify before applying');
+  if(unresolved.size) issues.push('One or more payment allocations need review');
+  return {ref,client:cms.client.name,applicant:cms.applicant,mark:cms.mark,classNo:cms.classNo,officialNumber,
+    stage:cms.legalStage,subStage:cms.subStage,payments,documents:docs,issues,
+    nextDocument:docs.find(d=>d.type==='STAGE1_PACKET'&&d.revision===1)||null};
+}
+
+                                                 
+const demoCases = [
+  {series:'X',code:'042',caseNo:'001'},
+  {series:'X',code:'042',caseNo:'002'},
+  {series:'A',code:'042',caseNo:'001'},
+]         ;
+const sources             = {
+  cms: demoCases.map((k,i)=>({...k,id:'cms-demo-'+i,client:{series:k.series,code:k.code,name:k.series==='X'?'Demo Direct Client':'Demo Consultant'},
+    applicant:['Example A','Example B','Example C'][i],mark:['DEMO MARK ALPHA','DEMO MARK BETA','DEMO MARK GAMMA'][i],classNo:'30',
+    trademarkNo:null,legalStage:1,subStage:i===1?'Examination received':'Forms in preparation'})),
+  workflow: demoCases.map((k,i)=>({...k,id:7000+i,applicant:['Example A','Example B','Example C'][i],trademarkNo:null,classNo:'30'})),
+  ledgerCases: demoCases.map((k,i)=>({...k,id:'ledger-case-demo-'+i,clientId:'ledger-client-demo-'+k.series,trademarkNo:null})),
+  charges: [{id:'charge-demo-1',caseId:'ledger-case-demo-0',stage:1,amountPaisa:1500000}],
+  receipts: [
+    {id:'receipt-demo-1',caseId:null,chargeId:'charge-demo-1',amountPaisa:500000},
+    {id:'receipt-demo-2',caseId:'ledger-case-demo-0',chargeId:'charge-demo-1',amountPaisa:200000},
+    {id:'receipt-void-demo',caseId:'ledger-case-demo-0',chargeId:'charge-demo-1',amountPaisa:100000,voided:true}
+  ],
+  documents:[{id:'document-demo-cover',workflowCaseId:7000,type:'STAGE1_PACKET',revision:1,state:'prepared',date:'2026-12-21'}],
+  links:demoCases.map((identity,i)=>({identity,cmsId:'cms-demo-'+i,workflowId:7000+i,ledgerCaseId:'ledger-case-demo-'+i,ledgerClientId:'ledger-client-demo-'+identity.series}))
+};
+
+const caseButtons=document.getElementById('cases');
+const summary=document.getElementById('summary');
+const warning=document.getElementById('warnings');
+const el=(name,data,cls)=>{const n=document.createElement(name); if(data)n.textContent=data;if(cls)n.className=cls;return n};
+const pkr=n=>new Intl.NumberFormat('en-PK',{style:'currency',currency:'PKR',maximumFractionDigits:2}).format(n/100);
+function section(title,entries){const box=el('section');box.append(el('h2',title));const dl=el('dl',null,'data');for(const [k,v] of entries){const row=el('div');row.append(el('dt',k),el('dd',v));dl.append(row)}box.append(dl);return box;}
+function select(index){
+ const x=buildUnifiedCase(sources,demoCases[index]);
+ [...caseButtons.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+ const ps=x.payments.flatMap(p=>[['Stage '+p.stage+' charged',pkr(p.charged)],['Received ('+p.receiptIds.length+' linked payments)',pkr(p.received)],['Balance',pkr(p.balance)]]);
+ summary.replaceChildren(
+ section('Case record · CMS',[['Case',x.ref],['Client',x.client],['Applicant',x.applicant],['Mark / class',x.mark+' / '+x.classNo],['IPO number',x.officialNumber||'Not allotted'],['Legal status','Stage '+x.stage+' · '+x.subStage]]),
+ section('Documents · Workflow',x.nextDocument?[['Stage 1 packet','Already prepared · revision '+x.nextDocument.revision],['Next action','Open existing packet in source app'],['Filing status','Not filed']]:[['Stage 1 packet','Not yet recorded'],['Next action','Prepare in Doc Studio']]),
+ section('Payments · Ledger',ps.length?ps:[['Linked charges','None in this case']]));
+ warning.hidden=!x.issues.length; warning.textContent=x.issues.join(' · ');
+}
+demoCases.forEach((c,i)=>{const b=el('button',caseKey(c));b.type='button';b.onclick=()=>select(i);caseButtons.append(b)});select(0);
+</script></html>

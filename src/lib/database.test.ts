@@ -510,3 +510,40 @@ describe('PR #10 Consolidated Ledger Payment Gates & Receipts Scenarios', () => 
     expect(res.rows[0].record_client_receipt.receipt_no).toBeDefined();
   });
 });
+
+describe('Verified journal match feeds the existing publication pipeline', () => {
+  it('matches exact TM and class, leaves ambiguous/incorrect records and stages untouched, and survives retry', async () => {
+    await newCase('journal-exact', '989101');
+    await newCase('journal-wrong-class', '989102');
+    await newCase('journal-ambiguous', '989103');
+    await db.exec(`update trademarks set nice_class='03' where id like 'journal-%';
+      insert into journal_registry(application_no, application_no_norm, nice_class, journal_no, journal_date, source_row)
+      values
+      ('989101','989101','3','MATCHED','2026-01-31',5),
+      ('989101','989101','30','WRONG-NEWER','2026-02-03',6),
+      ('989102','989102','30','WRONG-ONLY','2026-02-03',7),
+      ('989103','989103','3','AMBIGUOUS-A','2026-02-03',8),
+      ('989103','989103','3','AMBIGUOUS-B','2026-02-03',9);`);
+    await db.exec(`set request.uid='00000000-0000-4000-8000-000000000002'`);
+    try {
+      await expect(db.query('select run_journal_match()')).rejects.toThrow('admin role required');
+    } finally {
+      await db.exec(`set request.uid='00000000-0000-4000-8000-000000000001'`);
+    }
+    const first = await db.query<{ result: { matched_trademarks: number } }>('select run_journal_match() as result');
+    expect(first.rows[0].result.matched_trademarks).toBe(1);
+    // Same columns and eligibility predicate used by listPublicationPipeline().
+    const visible = await db.query(`select id, journal_number, publication_date::text, opposition_deadline::text, status, sub_status
+      from trademarks where id like 'journal-%' and publication_date is not null`);
+    expect(visible.rows).toEqual([{ id: 'journal-exact', journal_number: 'MATCHED', publication_date: '2026-01-31',
+      opposition_deadline: '2026-03-31', status: 'STAGE 1', sub_status: 'Filing' }]);
+    await db.exec(`update journal_registry set source_row=44 where journal_no='MATCHED'`);
+    const retry = await db.query<{ result: { matched_trademarks: number } }>('select run_journal_match() as result');
+    expect(retry.rows[0].result.matched_trademarks).toBe(0);
+    const history = await db.query(`select source_snapshot->>'source_row' as source_row
+      from case_journal_match_history where case_id='journal-exact'`);
+    expect(history.rows).toEqual([{ source_row: '5' }]);
+    await expect(db.query(`update case_journal_match_history set source_snapshot='{}' where case_id='journal-exact'`))
+      .rejects.toThrow(/permission denied|append only/);
+  });
+});

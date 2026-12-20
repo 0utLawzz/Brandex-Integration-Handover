@@ -24,6 +24,7 @@ export function UnifiedCasePreview() {
       <p className="font-mono text-xs font-semibold uppercase text-[#7b2929]">Brandex · Isolated preview</p>
       <h1 className="mt-2 text-3xl font-bold">Unified case</h1>
       <p className="mt-2 text-sm">Synthetic records only. No live queries, writes, filings, or payments.</p>
+      <a className="mt-2 inline-block underline" href={import.meta.env.BASE_URL + "unified-cms/index.html"}>Open the working CMS test workspace</a>
     </header>
     <nav className="flex flex-wrap gap-2" aria-label="Example cases">
       {demoCases.map((c,i)=><button key={caseKey(c)} aria-pressed={index===i} className={index===i?"border-2 border-black bg-[#7b2929] p-2 text-white":"border-2 border-black bg-white p-2"} type="button" onClick={()=>select(i)}>{caseKey(c)}</button>)}

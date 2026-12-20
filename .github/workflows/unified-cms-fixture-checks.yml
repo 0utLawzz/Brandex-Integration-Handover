@@ -1,0 +1,19 @@
+name: Unified CMS fixture checks
+on:
+  push:
+    branches: [dot/unified-case-preview-20261221]
+    paths:
+      - 'public/unified-cms/**'
+      - 'preview/unified-cms/**'
+      - '.github/workflows/unified-cms-fixture-checks.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test preview/unified-cms/*.check.mjs

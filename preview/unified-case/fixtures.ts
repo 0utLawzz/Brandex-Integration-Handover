@@ -1,4 +1,4 @@
-import type {SourceData} from './unifiedCase.ts';
+import type {SourceData} from './unifiedCase';
 export const demoCases = [
   {series:'X',code:'042',caseNo:'001'},
   {series:'X',code:'042',caseNo:'002'},

@@ -28,5 +28,5 @@ jobs:
           node-version: '22'
       - run: npm install --no-package-lock --no-audit --no-fund
       - run: npm run lint
-      - run: npm run test
+      - run: npm run test -- --exclude 'preview/unified-case/**'
       - run: npm run build

@@ -62,8 +62,8 @@ export function Navbar() {
       <header className="header-strip sticky top-0 z-40 bg-[#000000] min-h-[60px] border-b-[3px] border-[#000000] text-white flex items-center px-4 sm:px-8 gap-6 sm:gap-8 shrink-0 print:hidden justify-between">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-3 shrink-0 text-white no-underline hover:opacity-95 transition-opacity">
-          <div className="w-8 h-8 bg-[#E14E27] border-2 border-white rounded-[2px] flex items-center justify-center font-serif text-xl leading-none text-white shadow-[2px_2px_0_#000000]">
-            B
+          <div className="w-8 h-8 bg-[#7A1F1F] border-2 border-[#C9A227] rounded-[4px] flex items-center justify-center font-serif text-xl leading-none text-[#C9A227] shadow-[2px_2px_0_#0C0C0C]">
+            R
           </div>
           <div className="flex flex-col">
             <h1 className="font-serif text-2xl sm:text-3xl tracking-wider leading-none text-white m-0">
